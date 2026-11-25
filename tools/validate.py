@@ -2,6 +2,7 @@
 
 import json
 import yaml
+from yaml.composer import ComposerError
 from jsonschema import validate, ValidationError
 import sys
 
@@ -20,7 +21,11 @@ def main():
 
     # 2. Load and parse the YAML file
     with open(sys.argv[target_arg], "r") as yaml_file:
-        yaml_data = yaml.safe_load(yaml_file)
+        try:
+            yaml_data = yaml.safe_load(yaml_file)
+        except ComposerError as e:
+            print(f"Error: {e}")
+            sys.exit(1)
 
     # 3. Validate
     try:

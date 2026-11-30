@@ -57,11 +57,17 @@ properties:
         type: array
         items:
           type: object
-          required: [ name, template ]
+          required: [ name, phase, template ]
           additionalProperties: false
           properties:
             name:
               type: string
+            phase:
+              type: string
+              enum:
+                - build
+                - deploy
+                - upgrade
             affinity:
               type: array
               items:

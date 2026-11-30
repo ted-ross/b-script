@@ -40,6 +40,7 @@ spec:
         port: 8000
   body:
   - name: deployment
+    phase: deploy
     template: |
       apiVersion: apps/v1
       kind: Deployment

@@ -33,6 +33,7 @@ def main():
         print("Valid")
     except ValidationError as e:
         print(f"Validation failed: {e.message}")
+        sys.exit(2)
 
 def meta_schema():
     text = """

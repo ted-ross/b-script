@@ -27,6 +27,7 @@ spec:
         port: 8000
   body:
     - name: ingress.yaml
+      phase: deploy
       affinity: [ connector ]
       template: |
         apiVersion: networking.k8s.io/v1

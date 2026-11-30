@@ -79,7 +79,6 @@ spec:
     affinity: [ acceptor ]
     description: "Interface to Skupper-v2 acceptors on kubernetes sites"
     template: |
-      ---
       apiVersion: skupper.io/v2alpha1
       kind: Connector
       metadata:
@@ -114,7 +113,6 @@ spec:
     affinity: [ connector ]
     description: "Interface to Skupper-v2 connectors on kubernetes sites"
     template: |
-      ---
       apiVersion: skupper.io/v2alpha1
       kind: Listener
       metadata:

@@ -32,7 +32,10 @@ properties:
     type: object
     oneOf:
       - required: [ body ]
-      - required: [ composite ]
+      - required:
+        - composite
+        not:
+          required: [ extends ]
     additionalProperties: false
     properties:
       configSchema:
@@ -110,3 +113,6 @@ properties:
                   super:
                     type: string
                     description: The name of an interface of this composite block
+      extends:
+        type: string
+        description: The name of a block that this block will extend

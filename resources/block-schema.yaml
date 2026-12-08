@@ -21,7 +21,10 @@ additionalProperties: false
 properties:
   type:
     type: string
-    enum: [ component, connector, toplevel ]
+    enum:
+      - component
+      - connector
+      - toplevel
   metadata:
     type: object
     required: [ name ]
@@ -71,6 +74,7 @@ properties:
                 - build
                 - deploy
                 - upgrade
+                - document
             affinity:
               type: array
               items:
@@ -94,6 +98,8 @@ properties:
               description: Instance of the block's configuration schema
             labels:
               type: object
+              additionalProperties:
+                type: string
             bindings:
               type: object
               additionalProperties:

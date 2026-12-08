@@ -7,6 +7,8 @@ success_count=0
 echo -n "Validating the block schema ..."
 if tools/validate.py resources/block-schema.yaml; then
     ((success_count++))
+else
+    exit 1
 fi
 
 echo "Validating all blocks in the library"
@@ -23,8 +25,8 @@ echo "Total files processed: $total_count"
 echo "Pass:                  $success_count"
 echo "Fail:                  $((total_count - success_count))"
 
-if [[ "$success_count" -eq "$total_count" ]]; then
-    exit 0
-else
+if [[ "$success_count" -ne "$total_count" ]]; then
     exit 1
 fi
+
+exit 0

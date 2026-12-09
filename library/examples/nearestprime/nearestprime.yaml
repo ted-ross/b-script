@@ -39,6 +39,15 @@ spec:
       data:
         port: 8000
   body:
+  - name: adr-1
+    description: "Short Text of ADR"
+    phase: document
+    document: |
+      Architecural Decision Record
+  - name: readme
+    phase: document
+    document: |
+      Readme markdown text
   - name: deployment
     phase: deploy
     template: |

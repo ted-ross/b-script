@@ -13,7 +13,7 @@
 #
 
 metadata:
-  name: api-server
+  name: vms/api-server
 type: component
 spec:
   configSchema:

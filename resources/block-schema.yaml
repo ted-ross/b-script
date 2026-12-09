@@ -112,6 +112,10 @@ properties:
             config:
               type: object
               description: Instance of the block's configuration schema
+            interfaceConfig:
+              type: object
+              additionalProperties:
+                type: object
             labels:
               type: object
               additionalProperties:

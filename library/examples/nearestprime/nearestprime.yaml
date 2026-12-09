@@ -31,13 +31,14 @@ spec:
   interfaces:
     postgres:
       role: connect
-      data:
-        host: database
-        port: 5432
     control:
       role: accept
-      data:
-        port: 8000
+      configSchema:
+        type: object
+        properties:
+          port:
+            type: number
+            default: 8000
   body:
   - name: adr-1
     description: "Short Text of ADR"

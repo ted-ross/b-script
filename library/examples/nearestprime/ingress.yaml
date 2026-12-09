@@ -22,9 +22,6 @@ spec:
   interfaces:
     connector:
       role: connect
-      data:
-        host: nprime
-        port: 8000
   body:
     - name: ingress.yaml
       phase: deploy

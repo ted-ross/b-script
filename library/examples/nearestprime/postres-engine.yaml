@@ -40,13 +40,14 @@ spec:
   interfaces:
     postgres:
       role: accept
-      maxBindings: unlimited
-      data:
-        port: 5432
     files:
       role: mount
-      data:
-        volumeSize: 5Gi
+      configSchema:
+        type: object
+        properties:
+          volumeSize:
+            type: string
+            default: 5Gi
   body:
   - name: deployment
     phase: deploy

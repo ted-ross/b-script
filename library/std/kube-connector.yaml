@@ -35,73 +35,56 @@ spec:
       role: accept
     connector:
       role: connect
+      configSchema:
+        type: object
+        properties:
+          host:
+            type: string
+          port:
+            type: number
   body:
   - name: acceptor.yaml
     phase: deploy
     affinity: [ acceptor ]
     template: |
-      apiVersion: skupper.io/v2alpha1
-      kind: Connector
-      metadata:
-        name: connector-{{.ident}}
-      spec:
-        type: tcp
-        selector: {{$affblock.selectorKey}}={{$affblock.selectorValue}}
-        port: {{$affif.port}}
-        routingKey: {{.keyPrefix}}{{.name}}
-      {{- if .networkPolicyOnAcceptor}}
-      ---
       apiVersion: networking.k8s.io/v1
       kind: NetworkPolicy
       metadata:
-        name: ingress-policy-{{.ident}}
+        name: ingress-policy-{{config._ident}}
       spec:
         podSelector:
           matchLabels:
-            {{$affblock.selectorKey}} : {{$affblock.selectorValue}}
+            {{.affblock.selectorKey}} : {{.affblock.selectorValue}}
         policyTypes:
         - Ingress
         ingress:
         - from:
           - podSelector:
               matchLabels:
-                skupper.io/component: router
+                {{.peerblock.connector.selectorKey}}: {{.peerblock.connector.selectorValue}}
           ports:
           - protocol: TCP
-            port: {{$affif.port}}
-      {{-end}}
+            port: {{.affif.port}}
   - name: connector.yaml
     phase: deploy
     affinity: [ connector ]
     description: "Interface to Skupper-v2 connectors on kubernetes sites"
     template: |
-      apiVersion: skupper.io/v2alpha1
-      kind: Listener
-      metadata:
-        name: listener-{{.ident}}
-      spec:
-        type: tcp
-        host: {{$affif.host}}
-        port: {{$affif.port}}
-        routingKey: {{.keyPrefix}}{{.name}}
-      {{- if .networkPolicyOnConnector}}
-      ---
       apiVersion: networking.k8s.io/v1
       kind: NetworkPolicy
       metadata:
-        name: egress-policy-{{.ident}}
+        name: egress-policy-{{config._ident}}
       spec:
         podSelector:
           matchLabels:
-            {{$affblock.selectorKey}} : {{$affblock.selectorValue}}
+            {{.affblock.selectorKey}} : {{.affblock.selectorValue}}
         policyTypes:
         - Egress
         egress:
         - to:
           - podSelector:
               matchLabels:
-                skupper.io/component: router
+                {{.peerblock.listener.selectorKey}}: {{.peerblock.listener.selectorValue}}
           ports:
           - protocol: TCP
-            port: {{$affif.port}}
-      {{-end}}
+            port: {{.affif.port}}

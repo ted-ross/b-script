@@ -1,0 +1,87 @@
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+metadata:
+  name: deployment-manager
+type: component
+spec:
+  configSchema:
+    type: object
+    properties:
+      replicas:
+        type: number
+        default: 1
+      selectorKey:
+        type: string
+        default: application
+      selectorValue:
+        type: string
+        default: deployment-manager
+      healthCheckPort:
+        type: number
+        default: 8010
+  interfaces:
+    api-server:
+      role: connect
+    webhook:
+      role: accept
+      configSchema:
+        type: object
+        properties:
+          port:
+            type: number
+            default: 8020
+  body:
+  - name: deployment
+    phase: deploy
+    template: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: deployment-manager-{{.config._ident}}
+      spec:
+        replicas: {{config.replicas}}
+        selector:
+          matchLabels:
+            {{.config.selectorKey}}: {{.config.selectorValue}}
+        template:
+          metadata:
+            labels:
+              {{.config.selectorKey}}: {{.config.selectorValue}}
+          spec:
+            containers:
+            - name: deployment-manager
+              image: quay.io/skupper/vms-deployment-manager:latest
+              imagePullPolicy: Always
+              livenessProbe:
+                httpGet:
+                  path: /healthz
+                  port: {{.config.health-check-port}}
+                  scheme: HTTP
+                initialDelaySeconds: 60
+                periodSeconds: 10
+                successThreshold: 1
+                failureThreshold: 3
+                timeoutSeconds: 5
+              ports:
+              - wehook: {{.if.webhook.port}}
+              env:
+              - name: API_HEALTH_CHECK_PORT
+                value: {{.config.health-check-port}}
+              - name: WEBHOOK_PORT
+                value: {{.if.webhook.port}}
+              - name: API_SERVER_HOST
+                value: {{.peerif.api-server.host}}
+              - name: API_SERVER_PORT
+                value: {{.peerif.api-server.port}}

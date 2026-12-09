@@ -1,0 +1,124 @@
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+metadata:
+  name: api-server
+type: component
+spec:
+  configSchema:
+    type: object
+    properties:
+      replicas:
+        type: number
+        default: 1
+      selectorKey:
+        type: string
+        default: application
+      selectorValue:
+        type: string
+        default: api-server
+  interfaces:
+    depoyment-manager-webhook:
+      role: connect
+    health-check:
+      role: accept
+      configSchema:
+        type: object
+        properties:
+          port:
+            type: number
+            default: 8010
+    user:
+      role: accept
+      configSchema:
+        type: object
+        properties:
+          port:
+            type: number
+            default: 8020
+    deployment-manager:
+      role: accept
+      configSchema:
+        type: object
+        properties:
+          port:
+            type: number
+            default: 8030
+    deployment-monitor:
+      role: accept
+      configSchema:
+        type: object
+        properties:
+          port:
+            type: number
+            default: 8040
+  body:
+  - name: adr-1
+    description: "Short Text of ADR"
+    phase: document
+    document: |
+      Architecural Decision Record
+  - name: readme
+    phase: document
+    document: |
+      Readme markdown text
+  - name: deployment
+    phase: deploy
+    template: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: api-server-{{.config._ident}}
+      spec:
+        replicas: {{config.replicas}}
+        selector:
+          matchLabels:
+            {{.config.selectorKey}}: {{.config.selectorValue}}
+        template:
+          metadata:
+            labels:
+              {{.config.selectorKey}}: {{.config.selectorValue}}
+          spec:
+            containers:
+            - name: api-server
+              image: quay.io/skupper/vms-api-server:latest
+              imagePullPolicy: Always
+              livenessProbe:
+                httpGet:
+                  path: /healthz
+                  port: {{.if.health-check.port}}
+                  scheme: HTTP
+                initialDelaySeconds: 60
+                periodSeconds: 10
+                successThreshold: 1
+                failureThreshold: 3
+                timeoutSeconds: 5
+              ports:
+              - healthPort: {{.if.health-check.port}}
+              - userPort: {{.if.user.port}}
+              - deploymentManager: {{.if.deployment-manager.port}}
+              - deploymentMonitor: {{.if.deployment-monitor.port}}
+              env:
+              - name: API_HEALTH_CHECK_PORT
+                value: {{.if.health-API_HEALTH_CHECK_PORT.port}}
+              - name: API_USER_PORT
+                value: {{.if.user.port}}
+              - name: API_DEPLOYMENT_MANAGER_PORT
+                value: {{.if.deployment-manager.port}}
+              - name: API_DEPLOYMENT_MONITOR_PORT
+                value: {{.if.deployment-monitor.port}}
+              - name: WEBHOOK_DEPLOYMENT_MANAGER_HOST
+                value: {{.peerif.deployment-manager-webhook.host}}
+              - name: WEBHOOK_DEPLOYMENT_MANAGER_PORT
+                value: {{.peerif.deployment-manager-webhook.port}}

@@ -50,12 +50,16 @@ properties:
         additionalProperties:
           type: object
           required: [ role ]
+          additionalProperties: false
           properties:
             role:
               type: string
             polarity:
               type: string
               enum: [ north, south ]
+            maxBindings:
+              type: number
+              default: 0
             configSchema:
               description: The schema for the interface's configuration, including default values.
               $ref: "https://json-schema.org/draft/2020-12/schema"

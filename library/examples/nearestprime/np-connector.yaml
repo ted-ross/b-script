@@ -18,7 +18,7 @@ metadata:
   annotations:
     platform: skupper
 spec:
-  extends: std/tcp-connector
+  extends: quay.io/bscript/library/std/skupper-connector:latest
   body:
   - name: api.json
     phase: build

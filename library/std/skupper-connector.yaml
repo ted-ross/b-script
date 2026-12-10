@@ -14,7 +14,7 @@
 
 type: connector
 metadata:
-  name: std/tcp-connector
+  name: quay.io/bscript/library/std/skupper-connector
   annotations:
     platform: skupper
 spec:

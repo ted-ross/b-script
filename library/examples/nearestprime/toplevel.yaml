@@ -26,7 +26,7 @@ spec:
       labels:
         class: hq
     request-ingress-to-main:
-      block: library/tcp-connection
+      block: quay.io/bscript/library/std/skupper-connector:latest
       config:
         keyPrefix: http-ingress
         protocol: http

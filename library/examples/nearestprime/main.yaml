@@ -34,7 +34,7 @@ spec:
         control:
           super: request
     worker-to-database:
-      block: library/tcp-connection
+      block: quay.io/bscript/library/std/skupper-connector:latest
       config:
         keyPrefix: pg
         protocol: postgres

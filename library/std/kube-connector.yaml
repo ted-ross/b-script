@@ -14,7 +14,7 @@
 
 type: connector
 metadata:
-  name: std/kube-connector
+  name: quay.io/bscript/library/std/kube-connector
   annotations:
     platform: kubernetes
 spec:

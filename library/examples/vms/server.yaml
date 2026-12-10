@@ -32,7 +32,7 @@ spec:
       labels:
         siteClass: server
     deployment-manager-api:
-      block: std/kube-connector
+      block: quay.io/bscript/library/std/kube-connector:latest
       interfaceConfig:
         connector:
           host: dm-api
@@ -45,7 +45,7 @@ spec:
           block: api-server
           interface: deployment-manager
     deployment-manager-webhook:
-      block: std/kube-connector
+      block: quay.io/bscript/library/std/kube-connector:latest
       interfaceConfig:
         connector:
           host: dm-webhook

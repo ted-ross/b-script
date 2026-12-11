@@ -1,27 +1,29 @@
 /*
 Copyright © 2026 NAME HERE <EMAIL ADDRESS>
-
 */
 package cmd
 
 import (
-	"fmt"
+	"log"
 
 	"github.com/spf13/cobra"
+	"github.com/ted-ross/bscript/internal/blockstore"
 )
 
 // blocksCmd represents the blocks command
 var blocksCmd = &cobra.Command{
 	Use:   "blocks",
-	Short: "A brief description of your command",
-	Long: `A longer description that spans multiple lines and likely contains examples
-and usage of using your command. For example:
-
-Cobra is a CLI library for Go that empowers applications.
-This application is a tool to generate the needed files
-to quickly create a Cobra application.`,
+	Short: "List blocks in local storage",
+	Long:  `Lists blocks previously pulled to the system or created on the system.`,
+	Example: `  bscript blocks --filter type=component
+  bscript blocks --filter style=composite`,
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Println("blocks called")
+		var filter string
+		filter, _ = cmd.Flags().GetString("filter")
+		err := blocksHandler(filter)
+		if err != nil {
+			log.Fatal(err)
+		}
 	},
 }
 
@@ -36,5 +38,22 @@ func init() {
 
 	// Cobra supports local flags which will only run when this command
 	// is called directly, e.g.:
-	// blocksCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
+	blocksCmd.Flags().StringP("filter", "f", "", "Filter output based on conditions provided")
+}
+
+func blocksHandler(filter string) error {
+	var descriptors []blockstore.BlockDescriptor
+
+	err := blockstore.OpenDatabase()
+	if err != nil {
+		return err
+	}
+	defer blockstore.Cleanup()
+
+	descriptors, err = blockstore.GetDescriptors(filter)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }

@@ -1,6 +1,5 @@
 /*
 Copyright © 2026 NAME HERE <EMAIL ADDRESS>
-
 */
 package cmd
 
@@ -8,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
+	"github.com/ted-ross/bscript/internal/blockstore"
 )
 
 // pullCmd represents the pull command
@@ -20,8 +20,15 @@ and usage of using your command. For example:
 Cobra is a CLI library for Go that empowers applications.
 This application is a tool to generate the needed files
 to quickly create a Cobra application.`,
-	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Println("pull called")
+	RunE: func(cmd *cobra.Command, args []string) error {
+		err := blockstore.OpenDatabase()
+		if err != nil {
+			return err
+		}
+		defer blockstore.Cleanup()
+		blockstore.TestInsert()
+		fmt.Println("Block pulled")
+		return nil
 	},
 }
 

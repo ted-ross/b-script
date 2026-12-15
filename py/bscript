@@ -68,7 +68,14 @@ def cli(ctx, config, verbose):
 def blocks(repo, filter):
     """List blocks in local storage"""
     blocks = getBlocks()
-    printTable(['name', 'tag', 'hash', 'type', 'style'], blocks)
+    headers = {
+        'name'  : 'REPOSITORY',
+        'tag'   : 'TAG',
+        'hash'  : 'BLOCK ID',
+        'type'  : 'TYPE',
+        'style' : 'STYLE',
+    }
+    printTable(headers, blocks)
 
 
 #=================================================================================================
@@ -249,25 +256,24 @@ def getBlockDescriptor(block):
     return result
 
 
-def printTable(headers, rows):
+def printTable(headers, rows, space=2):
     widths = {}
-    for h in headers:
-        widths[h] = len(h)
+    for k,d in headers.items():
+        widths[k] = len(d)
     for r in rows:
-        for h in headers:
-            tlen = len(r[h])
-            if tlen > widths[h]:
-                widths[h] = tlen
-    space = 2
-    for h in headers:
-        click.echo(h.upper(), nl=False)
-        for i in range(widths[h] + space - len(h)):
+        for k in headers.keys():
+            tlen = len(r[k])
+            if tlen > widths[k]:
+                widths[k] = tlen
+    for k,d in headers.items():
+        click.echo(d, nl=False)
+        for i in range(widths[k] + space - len(d)):
             click.echo(' ', nl=False)
     click.echo("")
     for r in rows:
-        for h in headers:
-            click.echo(r[h], nl=False)
-            for i in range(widths[h] + space - len(r[h])):
+        for k in headers.keys():
+            click.echo(r[k], nl=False)
+            for i in range(widths[k] + space - len(r[k])):
                 click.echo(' ', nl=False)
         click.echo("")
 

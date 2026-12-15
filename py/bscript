@@ -6,7 +6,7 @@ import sys
 
 import click
 import sqlite3
-import json
+import hashlib
 import yaml
 from yaml.composer import ComposerError
 from jsonschema import validate, ValidationError
@@ -68,7 +68,7 @@ def cli(ctx, config, verbose):
 def blocks(repo, filter):
     """List blocks in local storage"""
     blocks = getBlocks()
-    printTable(['name', 'tag', 'type', 'style'], blocks)
+    printTable(['name', 'tag', 'hash', 'type', 'style'], blocks)
 
 
 #=================================================================================================
@@ -87,16 +87,18 @@ def check(repo, blockfile):
     with open(schemafile, "r") as sfile:
         schema = yaml.safe_load(sfile)
 
-    with open(blockfile, "r") as yaml_file:
-        try:
+    try:
+        with open(blockfile, "r") as yaml_file:
             for doc in yaml.safe_load_all(yaml_file):
                 validate(instance=doc, schema=schema)
                 desc = getBlockDescriptor(doc)
                 click.echo(f"{desc['name']} - VALID")
-        except ComposerError as e:
-            click.echo(f"Error: {e}")
-        except ValidationError as e:
-            click.echo(f"Validation failed: {e.message}")
+    except ComposerError as e:
+        click.echo(f"Yaml error: {e}")
+    except ValidationError as e:
+        click.echo(f"Validation error: {e.message}")
+    except Exception as e:
+        click.echo(e)
     
 
 #=================================================================================================
@@ -104,13 +106,43 @@ def check(repo, blockfile):
 #=================================================================================================
 @cli.command('import')
 @click.argument("blockfile")
+@click.option(
+    "--tag",
+    "-t",
+    default="latest",
+    help="Tag for the imported block(s)"
+)
 @pass_repo
-def load(repo, blockfile):
+def import2(repo, blockfile, tag):
     """Import a block specification
 
     This will validate the block specification, then import it into local storage.
     """
-    pass
+    dir = os.path.dirname(os.path.realpath(__file__))
+    schemafile = os.path.join(dir, 'block-schema.yaml')
+    with open(schemafile, "r") as sfile:
+        schema = yaml.safe_load(sfile)
+
+    importedBlocks = []
+    error          = False
+    try:
+        with open(blockfile, "r") as yaml_file:
+            for doc in yaml.safe_load_all(yaml_file):
+                validate(instance=doc, schema=schema)
+                desc = getBlockDescriptor(doc)
+                importedBlocks.append((desc, doc))
+    except Exception as e:
+        click.echo(e)
+        click.echo("Try checking the input file first.")
+        error = True
+
+    if not error:
+        for b in importedBlocks:
+            try:
+                importBlock(b[0], b[1], tag)
+            except Exception as e:
+                click.echo(e)
+
 
 #=================================================================================================
 # rm
@@ -157,6 +189,7 @@ def maybeCreateTable(cursor):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS blocks (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            hash TEXT NOT NULL,
             name TEXT NOT NULL,
             tag TEXT NOT NULL,
             type TEXT,
@@ -170,25 +203,48 @@ def getBlocks(repo):
     with sqlite3.connect(dbfile) as conn:
         cursor = conn.cursor()
         maybeCreateTable(cursor)
-        cursor.execute("SELECT id, name, tag, type, style FROM blocks")
+        cursor.execute("SELECT id, hash, name, tag, type, style FROM blocks")
         rows = cursor.fetchall()
         blocks = []
         for row in rows:
             blocks.append({
                 'id'    : row[0],
-                'name'  : row[1],
-                'tag'   : row[2],
-                'type'  : row[3],
-                'style' : row[4]
+                'hash'  : row[1],
+                'name'  : row[2],
+                'tag'   : row[3],
+                'type'  : row[4],
+                'style' : row[5],
             })
         return blocks
 
 
+@pass_repo
+def importBlock(repo, desc, doc, tag):
+    dbfile  = os.path.join(repo.storePath, 'blocks.db')
+    docText = yaml.dump(doc)
+
+    with sqlite3.connect(dbfile) as conn:
+        cursor = conn.cursor()
+        maybeCreateTable(cursor)
+        cursor.execute("SELECT hash, name, tag FROM blocks")
+        rows = cursor.fetchall()
+        for row in rows:
+            if row[0] == desc['hash'] or (row[1] == desc['name'] and row[2] == tag):
+                raise Exception(f'{desc['name']}:{tag} ({desc['hash']}) conflicts with an existing block')
+        with open(os.path.join(repo.blockPath, "%s.yaml" % desc['hash']), "w") as outfile:
+            outfile.write(docText)
+        cursor.execute("INSERT INTO blocks (hash, name, tag, type, style) VALUES (?,?,?,?,?)",
+                       (desc['hash'], desc['name'], tag, desc['type'], desc['style']))
+
+
 def getBlockDescriptor(block):
+    hash = hashlib.sha256()
+    hash.update(yaml.dump(block).encode(encoding="utf-8", errors="strict"))
     result = {
         'name'  : block['metadata']['name'],
         'type'  : block['type'],
-        'style' : 'composite' if 'composite' in block['spec'] else 'simple'
+        'style' : 'composite' if 'composite' in block['spec'] else 'simple',
+        'hash'  : hash.digest().hex()[0:12],
     }
     return result
 

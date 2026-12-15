@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+
+import os
+import posixpath
+import sys
+
+import click
+import sqlite3
+import json
+import yaml
+from yaml.composer import ComposerError
+from jsonschema import validate, ValidationError
+
+
+class Repo:
+    def __init__(self, home):
+        self.home = home
+        self.storePath = os.path.join(home, ".local", "share", "bscript")
+        self.blockPath = os.path.join(self.storePath, "blocks")
+        os.makedirs(self.blockPath, 0o700, True)
+        self.config = {}
+        self.verbose = False
+
+    def set_config(self, key, value):
+        self.config[key] = value
+        if self.verbose:
+            click.echo(f"  config[{key}] = {value}", file=sys.stderr)
+
+    def __repr__(self):
+        return f"<Repo {self.home}>"
+
+
+pass_repo = click.make_pass_decorator(Repo)
+
+
+@click.group()
+@click.option(
+    "--config",
+    nargs=2,
+    multiple=True,
+    metavar="KEY VALUE",
+    help="Overrides a config key/value pair.",
+)
+@click.option("--verbose", "-v", is_flag=True, help="Enables verbose mode.")
+@click.version_option("1.0")
+@click.pass_context
+def cli(ctx, config, verbose):
+    """Manage, build, and expand B-Script blocks"""
+    # Create a repo object and remember it as the context object.  From
+    # this point onwards other commands can refer to it by using the
+    # @pass_repo decorator.
+    ctx.obj = Repo(os.getenv('HOME', '.'))
+    ctx.obj.verbose = verbose
+    for key, value in config:
+        ctx.obj.set_config(key, value)
+
+
+#=================================================================================================
+# blocks
+#=================================================================================================
+@cli.command()
+@click.option(
+    "--filter",
+    default="",
+    help="Filter expression to limit the output"
+)
+@pass_repo
+def blocks(repo, filter):
+    """List blocks in local storage"""
+    blocks = getBlocks()
+    printTable(['name', 'tag', 'type', 'style'], blocks)
+
+
+#=================================================================================================
+# check
+#=================================================================================================
+@cli.command()
+@click.argument("blockfile")
+@pass_repo
+def check(repo, blockfile):
+    """Check a block specification
+
+    This will validate the block specification, reporting any schema violations or other problems.
+    """
+    dir = os.path.dirname(os.path.realpath(__file__))
+    schemafile = os.path.join(dir, 'block-schema.yaml')
+    with open(schemafile, "r") as sfile:
+        schema = yaml.safe_load(sfile)
+
+    with open(blockfile, "r") as yaml_file:
+        try:
+            for doc in yaml.safe_load_all(yaml_file):
+                validate(instance=doc, schema=schema)
+                desc = getBlockDescriptor(doc)
+                click.echo(f"{desc['name']} - VALID")
+        except ComposerError as e:
+            click.echo(f"Error: {e}")
+        except ValidationError as e:
+            click.echo(f"Validation failed: {e.message}")
+    
+
+#=================================================================================================
+# import
+#=================================================================================================
+@cli.command('import')
+@click.argument("blockfile")
+@pass_repo
+def load(repo, blockfile):
+    """Import a block specification
+
+    This will validate the block specification, then import it into local storage.
+    """
+    pass
+
+#=================================================================================================
+# rm
+#=================================================================================================
+@cli.command()
+@click.argument("block")
+@pass_repo
+def rm(repo, blockfile):
+    """Remove a block from local storage"""
+    pass
+
+#=================================================================================================
+# pull
+#=================================================================================================
+@cli.command()
+@click.argument("block")
+@pass_repo
+def pull(repo, blockfile):
+    """Pull a block from a repository into local storage"""
+    pass
+
+#=================================================================================================
+# push
+#=================================================================================================
+@cli.command()
+@click.argument("block")
+@pass_repo
+def push(repo, blockfile):
+    """Push a block from local storage to a repository"""
+    pass
+
+#=================================================================================================
+# build
+#=================================================================================================
+@cli.command()
+@click.argument("block")
+@pass_repo
+def build(repo, blockfile):
+    """Build a composite block into an application image"""
+    pass
+
+
+def maybeCreateTable(cursor):
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS blocks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            tag TEXT NOT NULL,
+            type TEXT,
+            style TEXT
+        )
+    """)
+
+@pass_repo
+def getBlocks(repo):
+    dbfile = os.path.join(repo.storePath, 'blocks.db')
+    with sqlite3.connect(dbfile) as conn:
+        cursor = conn.cursor()
+        maybeCreateTable(cursor)
+        cursor.execute("SELECT id, name, tag, type, style FROM blocks")
+        rows = cursor.fetchall()
+        blocks = []
+        for row in rows:
+            blocks.append({
+                'id'    : row[0],
+                'name'  : row[1],
+                'tag'   : row[2],
+                'type'  : row[3],
+                'style' : row[4]
+            })
+        return blocks
+
+
+def getBlockDescriptor(block):
+    result = {
+        'name'  : block['metadata']['name'],
+        'type'  : block['type'],
+        'style' : 'composite' if 'composite' in block['spec'] else 'simple'
+    }
+    return result
+
+
+def printTable(headers, rows):
+    widths = {}
+    for h in headers:
+        widths[h] = len(h)
+    for r in rows:
+        for h in headers:
+            tlen = len(r[h])
+            if tlen > widths[h]:
+                widths[h] = tlen
+    space = 2
+    for h in headers:
+        click.echo(h.upper(), nl=False)
+        for i in range(widths[h] + space - len(h)):
+            click.echo(' ', nl=False)
+    click.echo("")
+    for r in rows:
+        for h in headers:
+            click.echo(r[h], nl=False)
+            for i in range(widths[h] + space - len(r[h])):
+                click.echo(' ', nl=False)
+        click.echo("")
+
+
+if __name__ == '__main__':
+    cli()

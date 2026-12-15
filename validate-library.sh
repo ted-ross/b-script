@@ -5,7 +5,7 @@ total_count=1
 success_count=0
 
 echo -n "Validating the block schema ..."
-if tools/validate.py resources/block-schema.yaml; then
+if tools/validate.py py/block-schema.yaml; then
     ((success_count++))
 else
     exit 1
@@ -15,7 +15,7 @@ echo "Validating all blocks in the library"
 while IFS= read -r -d '' file; do
     ((total_count++))
     echo -n "    $file ..."
-    if tools/validate.py resources/block-schema.yaml "$file"; then
+    if tools/validate.py py/block-schema.yaml "$file"; then
         ((success_count++))
     fi
 done < <(find "$TARGET_DIR" -type f \( -name "*.yaml" -o -name "*.yml" \) -print0)

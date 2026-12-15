@@ -167,7 +167,7 @@ def rm(repo, blockfile):
 @cli.command()
 @click.argument("block")
 @pass_repo
-def pull(repo, blockfile):
+def pull(repo, blockname):
     """Pull a block from a repository into local storage"""
     pass
 
@@ -177,7 +177,7 @@ def pull(repo, blockfile):
 @cli.command()
 @click.argument("block")
 @pass_repo
-def push(repo, blockfile):
+def push(repo, blockid):
     """Push a block from local storage to a repository"""
     pass
 
@@ -187,8 +187,29 @@ def push(repo, blockfile):
 @cli.command()
 @click.argument("block")
 @pass_repo
-def build(repo, blockfile):
+def build(repo, blockid):
     """Build a composite block into an application image"""
+    pass
+
+
+#=================================================================================================
+# images
+#=================================================================================================
+@cli.command()
+@pass_repo
+def images(repo):
+    """List built application images"""
+    pass
+
+
+#=================================================================================================
+# rmi
+#=================================================================================================
+@cli.command()
+@click.argument("image")
+@pass_repo
+def rmi(repo, image):
+    """Remove a built application image"""
     pass
 
 

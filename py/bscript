@@ -8,14 +8,19 @@ import click
 import sqlite3
 import hashlib
 import yaml
+import json
 from yaml.composer import ComposerError
 from jsonschema import validate, ValidationError
+import oras.client
+
 
 class BlockConflict(Exception):
     pass
 
+
 class BlockNotFound(Exception):
     pass
+
 
 class Repo:
     def __init__(self, home):
@@ -27,6 +32,7 @@ class Repo:
         os.makedirs(self.imagePath, 0o700, exist_ok=True)
         self.config = {}
         self.verbose = False
+        self.orasClient = oras.client.OrasClient()
 
     def set_config(self, key, value):
         self.config[key] = value
@@ -39,12 +45,19 @@ class Repo:
 
 class BlockDescriptor:
     def __init__(self, doc):
-        hash = hashlib.sha256()
-        hash.update(yaml.dump(doc).encode(encoding="utf-8", errors="strict"))
-        self.id    = hash.digest().hex()[0:12]
-        self.name  = doc['metadata']['name']
-        self.type  = doc['type']
-        self.style = 'composite' if 'composite' in doc['spec'] else 'simple'
+        if doc.__class__ == dict:
+            hash = hashlib.sha256()
+            hash.update(yaml.dump(doc).encode(encoding="utf-8", errors="strict"))
+            self.id    = hash.digest().hex()[0:12]
+            self.name  = doc['metadata']['name']
+            self.type  = doc['type']
+            self.style = 'composite' if 'composite' in doc['spec'] else 'simple'
+        else:
+            self.id    = doc[0]  # fix this... it's brittle
+            self.name  = doc[1]
+            self.tag   = doc[2]
+            self.type  = doc[3]
+            self.style = doc[4]
 
 
 pass_repo = click.make_pass_decorator(Repo)
@@ -114,7 +127,7 @@ def blocks(repo, filter, quiet):
 def block(repo, blockid):
     """Retrieve the text of a block from local storage"""
     try:
-        block_text = getBlock(blockid)
+        desc, block_text = getBlock(blockid)
         click.echo(block_text)
     except BlockNotFound:
         click.echo(f"Block not found: {blockid}")
@@ -223,19 +236,51 @@ def rm(repo, blocks, all):
 @cli.command()
 @click.argument("block")
 @pass_repo
-def pull(repo, blockname):
+def pull(repo, block):
     """Pull a block from a repository into local storage"""
-    pass
+    try:
+        segments = block.split('/')
+        colonsplit = block.split(':')
+        tag = colonsplit[1] if len(colonsplit) > 1 else 'latest'
+        repoLogin(segments[0])
+        res = repo.orasClient.pull(target=block)
+
+        dir = os.path.dirname(os.path.realpath(__file__))
+        schemafile = os.path.join(dir, 'block-schema.yaml')
+        with open(schemafile, "r") as sfile:
+            schema = yaml.safe_load(sfile)
+
+        with open(res[0], 'r') as f:
+            text = f.read()
+        doc = yaml.safe_load(text)
+        validate(instance=doc, schema=schema)
+
+        desc = BlockDescriptor(doc)
+        importBlock(desc, doc, text, tag)
+    except Exception as e:
+        click.echo(e)
+
 
 #=================================================================================================
 # push
 #=================================================================================================
 @cli.command()
-@click.argument("block")
+@click.argument("blockid")
 @pass_repo
-def push(repo, blockname):
+def push(repo, blockid):
     """Push a block from local storage to a repository"""
-    pass
+    try:
+        desc, text = getBlock(blockid)
+        segments = desc.name.split('/')
+        repoLogin(segments[0])
+        tempfile = '.tmp-%s' % desc.id
+        with open(tempfile, 'w') as f:
+            f.write(text)
+        repo.orasClient.push(files=[tempfile], target='%s:%s' % (desc.name, desc.tag))
+        os.remove(tempfile)
+
+    except Exception as e:
+        click.echo(e)
 
 #=================================================================================================
 # build
@@ -306,13 +351,14 @@ def getBlock(repo, id):
     with sqlite3.connect(dbfile) as conn:
         cursor = conn.cursor()
         maybeCreateTable(cursor)
-        cursor.execute("SELECT id FROM blocks where id = ?", (id,))
+        cursor.execute("SELECT id, name, tag, type, style FROM blocks where id = ?", (id,))
         rows = cursor.fetchall()
         if len(rows) == 0:
             raise BlockNotFound()
         else:
+            desc = BlockDescriptor(rows[0])
             with open(os.path.join(repo.blockPath, "%s.yaml" % id), "r") as infile:
-                return infile.read()
+                return (desc, infile.read())
 
 
 @pass_repo
@@ -332,6 +378,21 @@ def importBlock(repo, desc, doc, original, tag):
             outfile.write(original)
         cursor.execute("INSERT INTO blocks (id, name, tag, type, style) VALUES (?,?,?,?,?)",
                        (desc.id, desc.name, tag, desc.type, desc.style))
+
+
+@pass_repo
+def repoLogin(repo, prefix):
+    try:
+        path = os.path.join(os.getenv('XDG_RUNTIME_DIR', './'), 'containers', 'auth.json')
+        with open(path, 'r') as f:
+            doc = json.load(f)
+            auths = doc['auths']
+            a = auths[prefix]
+            pair = a['auth'].decode('base64')
+            elements = pair.split(':')
+            repo.orasClient.login(password=elements[1], username=elements[0])
+    except Exception:
+        pass
 
 
 def printTable(headers, rows, space=2):

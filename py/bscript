@@ -144,14 +144,17 @@ def import2(repo, blockfiles, tag):
         click.echo("Try checking the input file first.")
         error = True
 
+    count = 0
     if not error:
         for b in importedBlocks:
             try:
                 desc = b[0]
                 click.echo(f"Importing {desc['name']}")
                 importBlock(desc, b[1], b[2], tag)
+                count += 1
             except Exception as e:
                 click.echo(e)
+    click.echo(f"Blocks imported: {count}")
 
 
 #=================================================================================================

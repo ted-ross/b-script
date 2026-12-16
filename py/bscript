@@ -82,9 +82,9 @@ def blocks(repo, filter):
 # check
 #=================================================================================================
 @cli.command()
-@click.argument("blockfile")
+@click.argument("blockfiles", type=click.File('r'), nargs=-1)
 @pass_repo
-def check(repo, blockfile):
+def check(repo, blockfiles):
     """Check a block specification
 
     This will validate the block specification, reporting any schema violations or other problems.
@@ -95,11 +95,11 @@ def check(repo, blockfile):
         schema = yaml.safe_load(sfile)
 
     try:
-        with open(blockfile, "r") as yaml_file:
-            for doc in yaml.safe_load_all(yaml_file):
-                validate(instance=doc, schema=schema)
-                desc = getBlockDescriptor(doc)
-                click.echo(f"{desc['name']} - VALID")
+        for f in blockfiles:
+            doc = yaml.safe_load(f)
+            validate(instance=doc, schema=schema)
+            desc = getBlockDescriptor(doc)
+            click.echo(f"{desc['name']} - VALID")
     except ComposerError as e:
         click.echo(f"Yaml error: {e}")
     except ValidationError as e:
@@ -112,7 +112,7 @@ def check(repo, blockfile):
 # import
 #=================================================================================================
 @cli.command('import')
-@click.argument("blockfile")
+@click.argument("blockfiles", type=click.File('r'), nargs=-1)
 @click.option(
     "--tag",
     "-t",
@@ -120,7 +120,7 @@ def check(repo, blockfile):
     help="Tag for the imported block(s)"
 )
 @pass_repo
-def import2(repo, blockfile, tag):
+def import2(repo, blockfiles, tag):
     """Import a block specification
 
     This will validate the block specification, then import it into local storage.
@@ -133,11 +133,12 @@ def import2(repo, blockfile, tag):
     importedBlocks = []
     error          = False
     try:
-        with open(blockfile, "r") as yaml_file:
-            for doc in yaml.safe_load_all(yaml_file):
-                validate(instance=doc, schema=schema)
-                desc = getBlockDescriptor(doc)
-                importedBlocks.append((desc, doc))
+        for f in blockfiles:
+            yaml_text = f.read()
+            doc = yaml.safe_load(yaml_text)
+            validate(instance=doc, schema=schema)
+            desc = getBlockDescriptor(doc)
+            importedBlocks.append((desc, doc, yaml_text))
     except Exception as e:
         click.echo(e)
         click.echo("Try checking the input file first.")
@@ -146,7 +147,9 @@ def import2(repo, blockfile, tag):
     if not error:
         for b in importedBlocks:
             try:
-                importBlock(b[0], b[1], tag)
+                desc = b[0]
+                click.echo(f"Importing {desc['name']}")
+                importBlock(desc, b[1], b[2], tag)
             except Exception as e:
                 click.echo(e)
 
@@ -157,7 +160,7 @@ def import2(repo, blockfile, tag):
 @cli.command()
 @click.argument("block")
 @pass_repo
-def rm(repo, blockfile):
+def rm(repo, blockid):
     """Remove a block from local storage"""
     pass
 
@@ -177,7 +180,7 @@ def pull(repo, blockname):
 @cli.command()
 @click.argument("block")
 @pass_repo
-def push(repo, blockid):
+def push(repo, blockname):
     """Push a block from local storage to a repository"""
     pass
 
@@ -245,7 +248,7 @@ def getBlocks(repo):
 
 
 @pass_repo
-def importBlock(repo, desc, doc, tag):
+def importBlock(repo, desc, doc, original, tag):
     dbfile  = os.path.join(repo.storePath, 'blocks.db')
     docText = yaml.dump(doc)
 
@@ -258,7 +261,7 @@ def importBlock(repo, desc, doc, tag):
             if row[0] == desc['id'] or (row[1] == desc['name'] and row[2] == tag):
                 raise Exception(f'{desc['name']}:{tag} ({desc['id']}) conflicts with an existing block')
         with open(os.path.join(repo.blockPath, "%s.yaml" % desc['id']), "w") as outfile:
-            outfile.write(docText)
+            outfile.write(original)
         cursor.execute("INSERT INTO blocks (id, name, tag, type, style) VALUES (?,?,?,?,?)",
                        (desc['id'], desc['name'], tag, desc['type'], desc['style']))
 

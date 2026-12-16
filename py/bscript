@@ -11,13 +11,17 @@ import yaml
 from yaml.composer import ComposerError
 from jsonschema import validate, ValidationError
 
+class BlockConflictException(Exception):
+    pass
 
 class Repo:
     def __init__(self, home):
         self.home = home
         self.storePath = os.path.join(home, ".local", "share", "bscript")
         self.blockPath = os.path.join(self.storePath, "blocks")
-        os.makedirs(self.blockPath, 0o700, True)
+        self.imagePath = os.path.join(self.storePath, "images")
+        os.makedirs(self.blockPath, 0o700, exist_ok=True)
+        os.makedirs(self.imagePath, 0o700, exist_ok=True)
         self.config = {}
         self.verbose = False
 
@@ -28,6 +32,7 @@ class Repo:
 
     def __repr__(self):
         return f"<Repo {self.home}>"
+
 
 class BlockDescriptor:
     def __init__(self, doc):
@@ -73,18 +78,28 @@ def cli(ctx, config, verbose):
     default="",
     help="Filter expression to limit the output"
 )
+@click.option(
+    "--quiet",
+    "-q",
+    is_flag=True,
+    help="Display only block-ids"
+)
 @pass_repo
-def blocks(repo, filter):
+def blocks(repo, filter, quiet):
     """List blocks in local storage"""
     blocks = getBlocks()
-    headers = {
-        'name'  : 'REPOSITORY',
-        'tag'   : 'TAG',
-        'id'    : 'BLOCK ID',
-        'type'  : 'TYPE',
-        'style' : 'STYLE',
-    }
-    printTable(headers, blocks)
+    if quiet:
+        for block in blocks:
+            click.echo(block['id'])
+    else:
+        headers = {
+            'name'  : 'REPOSITORY',
+            'tag'   : 'TAG',
+            'id'    : 'BLOCK ID',
+            'type'  : 'TYPE',
+            'style' : 'STYLE',
+        }
+        printTable(headers, blocks)
 
 
 #=================================================================================================
@@ -156,11 +171,13 @@ def import2(repo, blockfiles, tag):
     count = 0
     if not error:
         for b in importedBlocks:
+            desc = b[0]
             try:
-                desc = b[0]
-                click.echo(f"Importing {desc.name}")
                 importBlock(desc, b[1], b[2], tag)
+                click.echo(f"Imported {desc.name}")
                 count += 1
+            except BlockConflictException as e:
+                click.echo(f"Block {desc.name} exists, skipping")
             except Exception as e:
                 click.echo(e)
     click.echo(f"Blocks imported: {count}")
@@ -170,11 +187,17 @@ def import2(repo, blockfiles, tag):
 # rm
 #=================================================================================================
 @cli.command()
-@click.argument("block")
+@click.argument("blocks", nargs=-1)
+@click.option(
+    "--all",
+    is_flag=True,
+    help="Remove all blocks"
+)
 @pass_repo
-def rm(repo, blockid):
-    """Remove a block from local storage"""
-    pass
+def rm(repo, blocks, all):
+    """Remove blocks from local storage"""
+    count = 0
+    click.echo(f"Removed blocks: {count}")
 
 #=================================================================================================
 # pull
@@ -271,7 +294,7 @@ def importBlock(repo, desc, doc, original, tag):
         rows = cursor.fetchall()
         for row in rows:
             if row[0] == desc.id or (row[1] == desc.name and row[2] == tag):
-                raise Exception(f'{desc.name}:{tag} ({desc.id}) conflicts with an existing block')
+                raise BlockConflictException(f'{desc.name}:{tag} ({desc.id}) conflicts with an existing block')
         with open(os.path.join(repo.blockPath, "%s.yaml" % desc.id), "w") as outfile:
             outfile.write(original)
         cursor.execute("INSERT INTO blocks (id, name, tag, type, style) VALUES (?,?,?,?,?)",

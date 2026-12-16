@@ -13,7 +13,7 @@
 #
 
 metadata:
-  name: postgres/engine
+  name: quay.io/tedlross/block/postgres/engine
 type: component
 spec:
   configSchema:

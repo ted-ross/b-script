@@ -13,7 +13,7 @@
 #
 
 metadata:
-  name: vms/api-server
+  name: quay.io/tedlross/block/vms/api-server
 type: component
 spec:
   configSchema:

@@ -13,7 +13,7 @@
 #
 
 metadata:
-  name: nearestprime/main
+  name: quay.io/tedlross/block/nearestprime/main
 type: component
 spec:
   interfaces:
@@ -21,7 +21,7 @@ spec:
       role: accept
   composite:
     database:
-      block: postgres/subsystem
+      block: quay.io/tedlross/block/postgres/subsystem
       labels:
         siteClass: hq
     worker:

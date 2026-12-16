@@ -13,16 +13,16 @@
 #
 
 metadata:
-  name: nearestprime/container
+  name: quay.io/tedlross/block/nearestprime/container
 type: toplevel
 spec:
   composite:
     mainApp:
-      block: nearestprime/main
+      block: quay.io/tedlross/block/nearestprime/main
       labels:
         class: hq
     requestIngress:
-      block: nearestprime/ingress
+      block: quay.io/tedlross/block/nearestprime/ingress
       labels:
         class: hq
     request-ingress-to-main:

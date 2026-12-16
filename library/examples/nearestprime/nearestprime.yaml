@@ -13,7 +13,7 @@
 #
 
 metadata:
-  name: nearestprime
+  name: quay.io/tedlross/block/nearestprime
 type: component
 spec:
   configSchema:

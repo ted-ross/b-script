@@ -14,7 +14,7 @@
 
 type: connector
 metadata:
-  name: nearestprime/tcp-connector
+  name: quay.io/tedlross/block/nearestprime/tcp-connector
   annotations:
     platform: skupper
 spec:

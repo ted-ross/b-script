@@ -13,7 +13,7 @@
 #
 
 metadata:
-  name: vms/deployment-manager
+  name: quay.io/tedlross/block/vms/deployment-manager
 type: component
 spec:
   configSchema:
@@ -75,7 +75,7 @@ spec:
                 failureThreshold: 3
                 timeoutSeconds: 5
               ports:
-              - wehook: {{.if.webhook.port}}
+              - webhook: {{.if.webhook.port}}
               env:
               - name: API_HEALTH_CHECK_PORT
                 value: {{.config.health-check-port}}

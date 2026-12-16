@@ -13,7 +13,7 @@
 #
 
 metadata:
-  name: vms/server
+  name: quay.io/tedlross/block/vms/server
 type: component
 spec:
   interfaces:

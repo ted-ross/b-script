@@ -11,7 +11,10 @@ import yaml
 from yaml.composer import ComposerError
 from jsonschema import validate, ValidationError
 
-class BlockConflictException(Exception):
+class BlockConflict(Exception):
+    pass
+
+class BlockNotFound(Exception):
     pass
 
 class Repo:
@@ -103,6 +106,21 @@ def blocks(repo, filter, quiet):
 
 
 #=================================================================================================
+# block
+#=================================================================================================
+@cli.command()
+@click.argument("blockid")
+@pass_repo
+def block(repo, blockid):
+    """Retrieve the text of a block from local storage"""
+    try:
+        block_text = getBlock(blockid)
+        click.echo(block_text)
+    except BlockNotFound:
+        click.echo(f"Block not found: {blockid}")
+
+
+#=================================================================================================
 # check
 #=================================================================================================
 @cli.command()
@@ -176,7 +194,7 @@ def import2(repo, blockfiles, tag):
                 importBlock(desc, b[1], b[2], tag)
                 click.echo(f"Imported {desc.name}")
                 count += 1
-            except BlockConflictException as e:
+            except BlockConflict as e:
                 click.echo(f"Block {desc.name} exists, skipping")
             except Exception as e:
                 click.echo(e)
@@ -283,6 +301,21 @@ def getBlocks(repo):
 
 
 @pass_repo
+def getBlock(repo, id):
+    dbfile = os.path.join(repo.storePath, 'blocks.db')
+    with sqlite3.connect(dbfile) as conn:
+        cursor = conn.cursor()
+        maybeCreateTable(cursor)
+        cursor.execute("SELECT id FROM blocks where id = ?", (id,))
+        rows = cursor.fetchall()
+        if len(rows) == 0:
+            raise BlockNotFound()
+        else:
+            with open(os.path.join(repo.blockPath, "%s.yaml" % id), "r") as infile:
+                return infile.read()
+
+
+@pass_repo
 def importBlock(repo, desc, doc, original, tag):
     dbfile  = os.path.join(repo.storePath, 'blocks.db')
     docText = yaml.dump(doc)
@@ -294,7 +327,7 @@ def importBlock(repo, desc, doc, original, tag):
         rows = cursor.fetchall()
         for row in rows:
             if row[0] == desc.id or (row[1] == desc.name and row[2] == tag):
-                raise BlockConflictException(f'{desc.name}:{tag} ({desc.id}) conflicts with an existing block')
+                raise BlockConflict(f'{desc.name}:{tag} ({desc.id}) conflicts with an existing block')
         with open(os.path.join(repo.blockPath, "%s.yaml" % desc.id), "w") as outfile:
             outfile.write(original)
         cursor.execute("INSERT INTO blocks (id, name, tag, type, style) VALUES (?,?,?,?,?)",

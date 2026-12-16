@@ -29,6 +29,15 @@ class Repo:
     def __repr__(self):
         return f"<Repo {self.home}>"
 
+class BlockDescriptor:
+    def __init__(self, doc):
+        hash = hashlib.sha256()
+        hash.update(yaml.dump(doc).encode(encoding="utf-8", errors="strict"))
+        self.id    = hash.digest().hex()[0:12]
+        self.name  = doc['metadata']['name']
+        self.type  = doc['type']
+        self.style = 'composite' if 'composite' in doc['spec'] else 'simple'
+
 
 pass_repo = click.make_pass_decorator(Repo)
 
@@ -98,8 +107,8 @@ def check(repo, blockfiles):
         for f in blockfiles:
             doc = yaml.safe_load(f)
             validate(instance=doc, schema=schema)
-            desc = getBlockDescriptor(doc)
-            click.echo(f"{desc['name']} - VALID")
+            desc = BlockDescriptor(doc)
+            click.echo(f"{desc.name} - VALID")
     except ComposerError as e:
         click.echo(f"Yaml error: {e}")
     except ValidationError as e:
@@ -137,7 +146,7 @@ def import2(repo, blockfiles, tag):
             yaml_text = f.read()
             doc = yaml.safe_load(yaml_text)
             validate(instance=doc, schema=schema)
-            desc = getBlockDescriptor(doc)
+            desc = BlockDescriptor(doc)
             importedBlocks.append((desc, doc, yaml_text))
     except Exception as e:
         click.echo(e)
@@ -149,7 +158,7 @@ def import2(repo, blockfiles, tag):
         for b in importedBlocks:
             try:
                 desc = b[0]
-                click.echo(f"Importing {desc['name']}")
+                click.echo(f"Importing {desc.name}")
                 importBlock(desc, b[1], b[2], tag)
                 count += 1
             except Exception as e:
@@ -261,24 +270,12 @@ def importBlock(repo, desc, doc, original, tag):
         cursor.execute("SELECT id, name, tag FROM blocks")
         rows = cursor.fetchall()
         for row in rows:
-            if row[0] == desc['id'] or (row[1] == desc['name'] and row[2] == tag):
-                raise Exception(f'{desc['name']}:{tag} ({desc['id']}) conflicts with an existing block')
-        with open(os.path.join(repo.blockPath, "%s.yaml" % desc['id']), "w") as outfile:
+            if row[0] == desc.id or (row[1] == desc.name and row[2] == tag):
+                raise Exception(f'{desc.name}:{tag} ({desc.id}) conflicts with an existing block')
+        with open(os.path.join(repo.blockPath, "%s.yaml" % desc.id), "w") as outfile:
             outfile.write(original)
         cursor.execute("INSERT INTO blocks (id, name, tag, type, style) VALUES (?,?,?,?,?)",
-                       (desc['id'], desc['name'], tag, desc['type'], desc['style']))
-
-
-def getBlockDescriptor(block):
-    hash = hashlib.sha256()
-    hash.update(yaml.dump(block).encode(encoding="utf-8", errors="strict"))
-    result = {
-        'id'    : hash.digest().hex()[0:12],
-        'name'  : block['metadata']['name'],
-        'type'  : block['type'],
-        'style' : 'composite' if 'composite' in block['spec'] else 'simple',
-    }
-    return result
+                       (desc.id, desc.name, tag, desc.type, desc.style))
 
 
 def printTable(headers, rows, space=2):

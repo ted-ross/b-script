@@ -14,7 +14,8 @@
 
 type: connector
 metadata:
-  name: quay.io/bscript/library/std/skupper-connector
+  name: quay.io/bscript/library/std/tcp-connector
+  description: "Multi-platform TCP connector"
 spec:
   configSchema:
     type: object
@@ -73,10 +74,10 @@ spec:
     connector:
       role: connect
   body:
-  - name: acceptor.yaml
+  - name: van-acceptor
     phase: allocate
     affinity: [ acceptor ]
-    condition: "{{ .platform .eq 'van' }}"
+    condition: "{{ eq .platform 'van' }}"
     description: "Interface to Skupper-v2 acceptors on kubernetes sites"
     template: |
       apiVersion: skupper.io/v2alpha1
@@ -109,9 +110,10 @@ spec:
           - protocol: TCP
             port: {{$affif.port}}
       {{-end}}
-  - name: connector.yaml
+  - name: van-connector
     phase: allocate
     affinity: [ connector ]
+    condition: "{{ eq .platform 'van' }}"
     description: "Interface to Skupper-v2 connectors on kubernetes sites"
     template: |
       apiVersion: skupper.io/v2alpha1
@@ -144,3 +146,50 @@ spec:
           - protocol: TCP
             port: {{$affif.port}}
       {{-end}}
+  - name: kube-acceptor
+    phase: allocate
+    affinity: [ acceptor ]
+    condition: "{{ eq .platform 'kube' }}"
+    template: |
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: ingress-policy-{{config._ident}}
+      spec:
+        podSelector:
+          matchLabels:
+            {{.affblock.selectorKey}} : {{.affblock.selectorValue}}
+        policyTypes:
+        - Ingress
+        ingress:
+        - from:
+          - podSelector:
+              matchLabels:
+                {{.peerblock.connector.selectorKey}}: {{.peerblock.connector.selectorValue}}
+          ports:
+          - protocol: TCP
+            port: {{.affif.port}}
+  - name: kube-connector
+    phase: allocate
+    affinity: [ connector ]
+    condition: "{{ eq .platform 'kube' }}"
+    description: "Interface to Skupper-v2 connectors on kubernetes sites"
+    template: |
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata:
+        name: egress-policy-{{config._ident}}
+      spec:
+        podSelector:
+          matchLabels:
+            {{.affblock.selectorKey}} : {{.affblock.selectorValue}}
+        policyTypes:
+        - Egress
+        egress:
+        - to:
+          - podSelector:
+              matchLabels:
+                {{.peerblock.listener.selectorKey}}: {{.peerblock.listener.selectorValue}}
+          ports:
+          - protocol: TCP
+            port: {{.affif.port}}

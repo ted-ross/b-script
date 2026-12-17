@@ -287,12 +287,12 @@ def pull(repo, block):
 # push
 #=================================================================================================
 @cli.command()
-@click.argument("blocktag")
+@click.argument("nametag")
 @pass_repo
-def push(repo, blocktag):
+def push(repo, nametag):
     """Push a block from local storage to a repository"""
     try:
-        desc, text = getBlockByTag(blocktag)
+        desc, text = getBlockByTag(nametag)
         segments = desc.name.split('/')
         repoLogin(segments[0])
         tempfile = '.tmp-%s' % desc.id
@@ -392,7 +392,7 @@ def getFirstBlockById(repo, id):
             raise BlockNotFound(f"No block found with ID {id}")
         else:
             desc = BlockDescriptor(rows[0])
-            with open(os.path.join(repo.blockPath, "%s.yaml" % id), "r") as infile:
+            with open(os.path.join(repo.blockPath, "%s.yaml" % desc.id), "r") as infile:
                 return (desc, infile.read())
 
 
@@ -400,18 +400,20 @@ def getFirstBlockById(repo, id):
 def getBlockByTag(repo, nametag):
     elements = nametag.split(':')
     if len(elements) != 2:
-        raise BlockNotFound(f"Missing tag in block name {nametag}")
+        raise BlockNotFound("Name and tag must be in the form of NAME:TAG")
+    name = elements[0]
+    tag  = elements[1]
     dbfile = os.path.join(repo.storePath, 'blocks.db')
     with sqlite3.connect(dbfile) as conn:
         cursor = conn.cursor()
         maybeCreateTable(cursor)
-        cursor.execute("SELECT id, name, tag, type, style FROM blocks where name = ? and tag = ?", (elements[0], elements[1]))
+        cursor.execute("SELECT id, name, tag, type, style FROM blocks where name = ? and tag = ?", (name, tag))
         rows = cursor.fetchall()
         if len(rows) == 0:
-            raise BlockNotFound(f"No block found with NAME:TAG {elements[0]}:{elements[1]}")
+            raise BlockNotFound(f"No block found with NAME:TAG {name}:{tag}")
         else:
             desc = BlockDescriptor(rows[0])
-            with open(os.path.join(repo.blockPath, "%s.yaml" % id), "r") as infile:
+            with open(os.path.join(repo.blockPath, "%s.yaml" % desc.id), "r") as infile:
                 return (desc, infile.read())
 
 

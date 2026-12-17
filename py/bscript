@@ -127,7 +127,7 @@ def blocks(repo, filter, quiet):
 def block(repo, blockid):
     """Retrieve the text of a block from local storage"""
     try:
-        desc, block_text = getBlock(blockid)
+        desc, block_text = getFirstBlockById(blockid)
         click.echo(block_text)
     except BlockNotFound:
         click.echo(f"Block not found: {blockid}")
@@ -230,6 +230,28 @@ def rm(repo, blocks, all):
     count = 0
     click.echo(f"Removed blocks: {count}")
 
+
+#=================================================================================================
+# tag
+#=================================================================================================
+@cli.command()
+@click.argument("blockid")
+@click.argument("nametag")
+@pass_repo
+def tag(repo, blockid, nametag):
+    """Add a tag to an existing block"""
+    try:
+        elements = nametag.split(':')
+        if len(elements) != 2:
+            raise Exception(f"New tag must be in the form of NAME:TAG")
+        name = elements[0]
+        tag  = elements[1]
+        desc, text = getFirstBlockById(blockid)
+        addNewTag(blockid, name, tag, desc)
+    except Exception as e:
+        click.echo(e)
+
+
 #=================================================================================================
 # pull
 #=================================================================================================
@@ -265,12 +287,12 @@ def pull(repo, block):
 # push
 #=================================================================================================
 @cli.command()
-@click.argument("blockid")
+@click.argument("blocktag")
 @pass_repo
-def push(repo, blockid):
+def push(repo, blocktag):
     """Push a block from local storage to a repository"""
     try:
-        desc, text = getBlock(blockid)
+        desc, text = getBlockByTag(blocktag)
         segments = desc.name.split('/')
         repoLogin(segments[0])
         tempfile = '.tmp-%s' % desc.id
@@ -329,9 +351,10 @@ def rmi(repo, image):
 def maybeCreateTable(cursor):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS blocks (
-            id TEXT PRIMARY KEY,
-            name TEXT NOT NULL,
-            tag TEXT NOT NULL,
+            key INTEGER PRIMARY KEY AUTOINCREMENT,
+            id TEXT NOT NULL,
+            name TEXT,
+            tag TEXT,
             type TEXT,
             style TEXT
         )
@@ -358,7 +381,7 @@ def getBlocks(repo):
 
 
 @pass_repo
-def getBlock(repo, id):
+def getFirstBlockById(repo, id):
     dbfile = os.path.join(repo.storePath, 'blocks.db')
     with sqlite3.connect(dbfile) as conn:
         cursor = conn.cursor()
@@ -366,11 +389,44 @@ def getBlock(repo, id):
         cursor.execute("SELECT id, name, tag, type, style FROM blocks where id = ?", (id,))
         rows = cursor.fetchall()
         if len(rows) == 0:
-            raise BlockNotFound()
+            raise BlockNotFound(f"No block found with ID {id}")
         else:
             desc = BlockDescriptor(rows[0])
             with open(os.path.join(repo.blockPath, "%s.yaml" % id), "r") as infile:
                 return (desc, infile.read())
+
+
+@pass_repo
+def getBlockByTag(repo, nametag):
+    elements = nametag.split(':')
+    if len(elements) != 2:
+        raise BlockNotFound(f"Missing tag in block name {nametag}")
+    dbfile = os.path.join(repo.storePath, 'blocks.db')
+    with sqlite3.connect(dbfile) as conn:
+        cursor = conn.cursor()
+        maybeCreateTable(cursor)
+        cursor.execute("SELECT id, name, tag, type, style FROM blocks where name = ? and tag = ?", (elements[0], elements[1]))
+        rows = cursor.fetchall()
+        if len(rows) == 0:
+            raise BlockNotFound(f"No block found with NAME:TAG {elements[0]}:{elements[1]}")
+        else:
+            desc = BlockDescriptor(rows[0])
+            with open(os.path.join(repo.blockPath, "%s.yaml" % id), "r") as infile:
+                return (desc, infile.read())
+
+
+@pass_repo
+def addNewTag(repo, blockid, name, tag, desc):
+    dbfile  = os.path.join(repo.storePath, 'blocks.db')
+    with sqlite3.connect(dbfile) as conn:
+        cursor = conn.cursor()
+        maybeCreateTable(cursor)
+        cursor.execute("SELECT id FROM blocks WHERE name = ? AND tag = ?", (name, tag))
+        rows = cursor.fetchall()
+        if len(rows) > 0:
+            raise Exception(f"NAME:TAG already exists: {name}:{tag}")
+        cursor.execute("INSERT INTO blocks (id, name, tag, type, style) VALUES (?, ?, ?, ?, ?)",
+                       (blockid, name, tag, desc.type, desc.style))
 
 
 @pass_repo

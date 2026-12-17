@@ -44,7 +44,7 @@ spec:
             default: 8020
   body:
   - name: deployment
-    phase: deploy
+    phase: allocate
     template: |
       apiVersion: apps/v1
       kind: Deployment

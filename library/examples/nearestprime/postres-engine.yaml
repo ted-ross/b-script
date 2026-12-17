@@ -50,7 +50,7 @@ spec:
             default: 5Gi
   body:
   - name: deployment
-    phase: deploy
+    phase: allocate
     template: |
       ---
       apiVersion: apps/v1

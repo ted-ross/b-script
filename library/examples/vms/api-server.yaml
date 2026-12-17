@@ -69,7 +69,7 @@ spec:
     document: |
       Readme markdown text
   - name: deployment
-    phase: deploy
+    phase: allocate
     template: |
       apiVersion: apps/v1
       kind: Deployment

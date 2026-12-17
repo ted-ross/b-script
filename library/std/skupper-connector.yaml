@@ -15,8 +15,6 @@
 type: connector
 metadata:
   name: quay.io/bscript/library/std/skupper-connector
-  annotations:
-    platform: skupper
 spec:
   configSchema:
     type: object
@@ -76,7 +74,7 @@ spec:
       role: connect
   body:
   - name: acceptor.yaml
-    phase: deploy
+    phase: allocate
     affinity: [ acceptor ]
     description: "Interface to Skupper-v2 acceptors on kubernetes sites"
     template: |
@@ -111,7 +109,7 @@ spec:
             port: {{$affif.port}}
       {{-end}}
   - name: connector.yaml
-    phase: deploy
+    phase: allocate
     affinity: [ connector ]
     description: "Interface to Skupper-v2 connectors on kubernetes sites"
     template: |

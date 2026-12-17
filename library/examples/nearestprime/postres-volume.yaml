@@ -36,7 +36,7 @@ spec:
       role: mount
   body:
   - name: volume
-    phase: deploy
+    phase: allocate
     affinity: [ mountpoint ]
     template: |
       ---

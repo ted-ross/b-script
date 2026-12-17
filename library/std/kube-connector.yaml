@@ -44,7 +44,7 @@ spec:
             type: number
   body:
   - name: acceptor.yaml
-    phase: deploy
+    phase: allocate
     affinity: [ acceptor ]
     template: |
       apiVersion: networking.k8s.io/v1
@@ -66,7 +66,7 @@ spec:
           - protocol: TCP
             port: {{.affif.port}}
   - name: connector.yaml
-    phase: deploy
+    phase: allocate
     affinity: [ connector ]
     description: "Interface to Skupper-v2 connectors on kubernetes sites"
     template: |

@@ -86,13 +86,15 @@ properties:
               type: string
               enum:
                 - build
-                - deploy
+                - allocate
                 - upgrade
                 - document
             affinity:
               type: array
               items:
                 type: string
+            condition:
+              type: string
             description:
               type: string
             template:

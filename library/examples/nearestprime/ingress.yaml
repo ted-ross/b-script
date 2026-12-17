@@ -24,7 +24,7 @@ spec:
       role: connect
   body:
     - name: ingress.yaml
-      phase: deploy
+      phase: allocate
       affinity: [ connector ]
       template: |
         apiVersion: networking.k8s.io/v1

@@ -371,7 +371,9 @@ def rmi(repo, image):
     """Remove a built application image"""
     pass
 
-
+##
+## TODO - Move all this DB-access stuff into a separate file so it can be shared with the model utilities.
+##
 def maybeCreateTable(cursor):
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS blocks (

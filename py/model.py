@@ -16,7 +16,9 @@ from enum import Enum
 from dataclasses import dataclass, field
 from pydantic import TypeAdapter
 
-
+#============================================================================================================
+# Library Block Datatypes
+#============================================================================================================
 class BlockType(Enum):
     COMPONENT = 'component'
     CONNECTOR = 'connector'
@@ -93,6 +95,36 @@ class ModelError(Exception):
 
 BlockAdaptor = TypeAdapter(Block)
 
+
+#============================================================================================================
+# Image Block Datatypes
+#============================================================================================================
+@dataclass
+class Image:
+    rootBlock: Block
+    imageBlocks: list[ImageBlock]
+    config: dict
+
+
+@dataclass
+class ImageBlock:
+    name: str
+    libraryBlock: Block
+    config: dict
+    interfaces: list[ImageInterface]
+
+
+@dataclass
+class ImageInterface:
+    parentBlock: Block
+    interfaceName: str
+    config: dict
+    boundPeers: list[ImageInterface]
+
+
+#============================================================================================================
+# Private Functions
+#============================================================================================================
 def _checkPolarities(block: Block):
     """
     Validate and set interface polarities based on block type.
@@ -151,6 +183,9 @@ def _checkBindings(block: Block):
 
 
 
+#============================================================================================================
+# Public Functions
+#============================================================================================================
 def SemanticCheck(doc: dict):
     """
     Do semantic checks on a block beyond simple schema validation
@@ -161,3 +196,9 @@ def SemanticCheck(doc: dict):
     _checkAffinities(block)
     _checkBindings(block)
 
+
+def BuildImage(rootBlockName: str):
+    """
+    Flatten and build an application image using the provided root block (by name)
+    This will need to access the library to populate the image blocks (move the DB utilities into a separate file)
+    """

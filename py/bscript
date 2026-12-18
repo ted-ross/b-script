@@ -148,7 +148,7 @@ def block(repo, blockid):
 
 
 #=================================================================================================
-# check - TODO: report multiple errors for multiple block files
+# check
 #=================================================================================================
 @cli.command()
 @click.argument("blockfiles", type=click.File('r'), nargs=-1)
@@ -163,21 +163,22 @@ def check(repo, blockfiles):
     with open(schemafile, "r") as sfile:
         schema = yaml.safe_load(sfile)
 
-    try:
-        for f in blockfiles:
+    for f in blockfiles:
+        click.echo(f"{f.name} - ", nl=False)
+        try:
             doc = yaml.safe_load(f)
             validate(instance=doc, schema=schema)
             desc = BlockDescriptor(doc)
             SemanticCheck(doc)
-            click.echo(f"{desc.name} - VALID")
-    except ComposerError as e:
-        click.echo(f"Yaml error: {e}")
-    except ValidationError as e:
-        click.echo(f"Validation error: {e.message}")
-    except ModelError as e:
-        click.echo(f"Semantic error: {e}")
-    except Exception as e:
-        click.echo(e)
+            click.echo("VALID")
+        except ComposerError as e:
+            click.echo(f"Yaml error: {e}")
+        except ValidationError as e:
+            click.echo(f"Validation error: {e.message}")
+        except ModelError as e:
+            click.echo(f"Semantic error: {e}")
+        except Exception as e:
+            click.echo(e)
     
 
 #=================================================================================================

@@ -22,3 +22,6 @@ jobs:
 
       - name: Validate all of the blocks in the library
         run: ./validate-library.sh library
+
+      - name: Run system tests
+        run:  cd tests; pytest -v

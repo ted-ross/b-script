@@ -31,4 +31,4 @@ go.work.sum
 # .idea/
 .vscode/
 
-bscript/bscript
+py/__pycache__

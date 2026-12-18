@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install dependencies
-        run: pip install oras pydantic
+        run: pip install oras pydantic pytest
 
       - name: Validate all of the blocks in the library
         run: ./validate-library.sh library

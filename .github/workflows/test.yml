@@ -20,6 +20,5 @@ jobs:
       - name: Install dependencies
         run: pip install oras pydantic
 
-      # Runs your test script
-      - name: Run test script
+      - name: Validate all of the blocks in the library
         run: ./validate-library.sh library

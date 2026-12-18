@@ -17,6 +17,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Install dependencies
+        run: pip install oras
+
       # Runs your test script
       - name: Run test script
         run: ./validate-library.sh library

@@ -152,8 +152,8 @@ def block(repo, blockid):
 #=================================================================================================
 @cli.command()
 @click.argument("blockfiles", type=click.File('r'), nargs=-1)
-@pass_repo
-def check(repo, blockfiles):
+@click.pass_context
+def check(ctx, blockfiles):
     """Check a block specification
 
     This will validate the block specification, reporting any schema violations or other problems.
@@ -163,6 +163,7 @@ def check(repo, blockfiles):
     with open(schemafile, "r") as sfile:
         schema = yaml.safe_load(sfile)
 
+    error_seen = False
     for f in blockfiles:
         click.echo(f"{f.name} - ", nl=False)
         try:
@@ -173,13 +174,18 @@ def check(repo, blockfiles):
             click.echo("VALID")
         except ComposerError as e:
             click.echo(f"Yaml error: {e}")
+            error_seen = True
         except ValidationError as e:
             click.echo(f"Validation error: {e.message}")
+            error_seen = True
         except ModelError as e:
             click.echo(f"Semantic error: {e}")
+            error_seen = True
         except Exception as e:
             click.echo(e)
-    
+            error_seen = True
+    if error_seen:
+        ctx.exit(1)
 
 #=================================================================================================
 # import

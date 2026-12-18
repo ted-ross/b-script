@@ -13,7 +13,7 @@
 #
 
 from enum import Enum
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pydantic import TypeAdapter
 
 
@@ -21,6 +21,7 @@ class BlockType(Enum):
     COMPONENT = 'component'
     CONNECTOR = 'connector'
     TOPLEVEL  = 'toplevel'
+    GENERAL   = 'general'
 
 
 class PolarityType(Enum):
@@ -40,13 +41,13 @@ class Block:
     """This class represents a single BScript block"""
     type: BlockType
     spec: BlockSpec
-    metadata: dict[str, str] | None = None
+    metadata: dict
 
 
 @dataclass
 class BlockSpec:
     configSchema: dict | None = None
-    interfaces: dict[str, BlockInterface] | None = None
+    interfaces: dict[str, BlockInterface] = field(default_factory=dict)
     body: list[BodyItem] | None = None
     composite: dict[str, CompositeItem] | None = None
     extends: str | None = None
@@ -87,4 +88,76 @@ class Binding:
     super: str | None = None
 
 
+class ModelError(Exception):
+    pass
+
 BlockAdaptor = TypeAdapter(Block)
+
+def _checkPolarities(block: Block):
+    """
+    Validate and set interface polarities based on block type.
+
+    For component blocks, all polarities must be NORTH.
+    For connector blocks, all polarities must be SOUTH.
+    For toplevel blocks, there must be no interfaces.
+    For general blocks, all polarities must be explicit.
+    """
+    for name, iface in block.spec.interfaces.items():
+        match block.type:
+            case BlockType.COMPONENT:
+                if iface.polarity == PolarityType.SOUTH:
+                    raise ModelError(f"Interface '{name}' in COMPONENT block '{block.metadata['name']}' has SOUTH polarity")
+                iface.polarity = PolarityType.NORTH
+            case BlockType.CONNECTOR:
+                if iface.polarity == PolarityType.NORTH:
+                    raise ModelError(f"Interface '{name}' in CONNECTOR block '{block.metadata['name']}' has NORTH polarity")
+                iface.polarity = PolarityType.SOUTH
+            case BlockType.GENERAL:
+                if iface.polarity == None:
+                    raise ModelError(f"Interface '{name}' in GENERAL block '{block.metadata['name']}' has unspecified polarity")
+            case BlockType.TOPLEVEL:
+                raise ModelError(f"TOPLEVEL block '{block.metadata['name']}' has more than zero interfaces")
+
+
+def _checkAffinities(block: Block):
+    """
+    For simple blocks, look for affinity directives in body items.  Affinities must reference interfaces on the block.
+    """
+    if block.spec.body:
+        iface_list = block.spec.interfaces.keys()
+        for item in block.spec.body:
+            for aff in item.affinity or []:
+                if aff not in iface_list:
+                    raise ModelError(f"Body item '{item.name}' in block '{block.metadata['name']}' has affinity '{aff}' that is not an interface on the block")
+
+
+def _checkBindings(block: Block):
+    """
+    For composite blocks, check what we can in the bindings given that we are only looking at a single block.
+    - 'super' bindings must match an interface on the block.
+    - Interface bindings must reference blocks in the composite.
+      Note that we cannot, at this time, validate the interface names for the contained blocks.
+    """
+    if block.spec.composite:
+        subBlocks = block.spec.composite.keys()
+        interfaces = block.spec.interfaces.keys()
+        for subBlock, comp in block.spec.composite.items():
+            if comp.bindings:
+                for bref, binding in comp.bindings.items():
+                    if binding.super and binding.super not in interfaces:
+                        raise ModelError(f"Binding '{bref}' in sub-block '{subBlock}' in block '{block.metadata['name']}' references non-existing super iterface '{binding.super}'")
+                    if binding.block and binding.block not in subBlocks:
+                        raise ModelError(f"Binding '{bref}' in sub-block '{subBlock}' in block '{block.metadata['name']}' references non-existing block '{binding.block}'")
+
+
+
+def SemanticCheck(doc: dict):
+    """
+    Do semantic checks on a block beyond simple schema validation
+    Precondition: The supplied document has been validated against the block schema
+    """
+    block = BlockAdaptor.validate_python(doc)
+    _checkPolarities(block)
+    _checkAffinities(block)
+    _checkBindings(block)
+

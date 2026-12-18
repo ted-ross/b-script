@@ -25,6 +25,7 @@ import json
 from yaml.composer import ComposerError
 from jsonschema import validate, ValidationError
 import oras.client
+from model import SemanticCheck, ModelError
 
 
 class BlockConflict(Exception):
@@ -147,7 +148,7 @@ def block(repo, blockid):
 
 
 #=================================================================================================
-# check
+# check - TODO: report multiple errors for multiple block files
 #=================================================================================================
 @cli.command()
 @click.argument("blockfiles", type=click.File('r'), nargs=-1)
@@ -167,11 +168,14 @@ def check(repo, blockfiles):
             doc = yaml.safe_load(f)
             validate(instance=doc, schema=schema)
             desc = BlockDescriptor(doc)
+            SemanticCheck(doc)
             click.echo(f"{desc.name} - VALID")
     except ComposerError as e:
         click.echo(f"Yaml error: {e}")
     except ValidationError as e:
         click.echo(f"Validation error: {e.message}")
+    except ModelError as e:
+        click.echo(f"Semantic error: {e}")
     except Exception as e:
         click.echo(e)
     
@@ -228,7 +232,7 @@ def import2(repo, blockfiles, tag):
 
 
 #=================================================================================================
-# rm
+# rm - TODO
 #=================================================================================================
 @cli.command()
 @click.argument("blocks", nargs=-1)
@@ -318,7 +322,7 @@ def push(repo, nametag):
         click.echo(e)
 
 #=================================================================================================
-# build
+# build - TODO
 #=================================================================================================
 @cli.command()
 @click.argument("block")
@@ -329,7 +333,7 @@ def build(repo, blockid):
 
 
 #=================================================================================================
-# allocate
+# allocate - TODO
 #=================================================================================================
 @cli.command()
 @click.argument("image")
@@ -341,7 +345,7 @@ def allocate(repo, imageid, target):
 
 
 #=================================================================================================
-# images
+# images - TODO
 #=================================================================================================
 @cli.command()
 @pass_repo
@@ -351,7 +355,7 @@ def images(repo):
 
 
 #=================================================================================================
-# rmi
+# rmi - TODO
 #=================================================================================================
 @cli.command()
 @click.argument("image")

@@ -25,6 +25,7 @@ properties:
       - component
       - connector
       - toplevel
+      - general
   metadata:
     type: object
     required: [ name ]

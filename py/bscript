@@ -26,6 +26,7 @@ from yaml.composer import ComposerError
 from jsonschema import validate, ValidationError
 import oras.client
 from model import SemanticCheck, ModelError
+from blockstore import Store
 
 
 class BlockConflict(Exception):
@@ -39,11 +40,7 @@ class BlockNotFound(Exception):
 class Repo:
     def __init__(self, home):
         self.home = home
-        self.storePath = os.path.join(home, ".local", "share", "bscript")
-        self.blockPath = os.path.join(self.storePath, "blocks")
-        self.imagePath = os.path.join(self.storePath, "images")
-        os.makedirs(self.blockPath, 0o700, exist_ok=True)
-        os.makedirs(self.imagePath, 0o700, exist_ok=True)
+        self.store = Store(home)
         self.config = {}
         self.verbose = False
         self.orasClient = oras.client.OrasClient()
@@ -374,18 +371,6 @@ def rmi(repo, image):
 ##
 ## TODO - Move all this DB-access stuff into a separate file so it can be shared with the model utilities.
 ##
-def maybeCreateTable(cursor):
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS blocks (
-            key INTEGER PRIMARY KEY AUTOINCREMENT,
-            id TEXT NOT NULL,
-            name TEXT,
-            tag TEXT,
-            type TEXT,
-            style TEXT
-        )
-    """)
-
 @pass_repo
 def getBlocks(repo):
     dbfile = os.path.join(repo.storePath, 'blocks.db')

@@ -122,6 +122,9 @@ class ImageInterface:
     boundPeers: list[ImageInterface]
 
 
+ImageAdaptor = TypeAdapter(Image)
+
+
 #============================================================================================================
 # Private Functions
 #============================================================================================================
@@ -182,6 +185,15 @@ def _checkBindings(block: Block):
                         raise ModelError(f"Binding '{bref}' in sub-block '{subBlock}' in block '{block.metadata['name']}' references non-existing block '{binding.block}'")
 
 
+def _semanticCheck(block):
+    """
+    Perform semantic checks and transformations on a block.
+    """
+    _checkPolarities(block)
+    _checkAffinities(block)
+    _checkBindings(block)
+
+
 
 #============================================================================================================
 # Public Functions
@@ -192,9 +204,7 @@ def SemanticCheck(doc: dict):
     Precondition: The supplied document has been validated against the block schema
     """
     block = BlockAdaptor.validate_python(doc)
-    _checkPolarities(block)
-    _checkAffinities(block)
-    _checkBindings(block)
+    _semanticCheck(block)
 
 
 def BuildImage(rootBlockName: str):

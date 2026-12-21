@@ -35,10 +35,11 @@ class BlockNotFound(Exception):
 
 class BlockDescriptor:
     def __init__(self, block: sqlite3.Row | dict[str, Any] | str):
+        doc = {}
         if isinstance(block, str):
-            doc = yaml.safe_load(block)
+            doc: dict = yaml.safe_load(block)
         elif isinstance(block, dict):
-            doc = block
+            doc: dict = block
 
         if isinstance(block, sqlite3.Row):
             """ This is an object returned by the a database query """
@@ -93,7 +94,7 @@ class Store:
         except Exception:
             pass
 
-    def getFirstBlockById(self, id: str):
+    def getFirstBlockById(self, id: str) -> tuple[BlockDescriptor, str]:
         dbfile = os.path.join(self.storePath, 'blocks.db')
         with sqlite3.connect(dbfile) as conn:
             conn.row_factory = sqlite3.Row
@@ -147,7 +148,7 @@ class Store:
             raise Exception(f"New tag must be in the form of NAME:TAG")
         name = elements[0]
         tag  = elements[1]
-        desc, text = self.getFirstBlockById(blockid)
+        desc, text = self.getFirstBlockById(blockId)
         dbfile  = os.path.join(self.storePath, 'blocks.db')
         with sqlite3.connect(dbfile) as conn:
             cursor = conn.cursor()

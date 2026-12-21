@@ -14,7 +14,7 @@
 
 import subprocess
 
-STORE_HOME = 'storehome'
+STORE_HOME = 'tmp/testhome'
 
 def bscript(args: list[str]):
     line = ['../py/bscript']

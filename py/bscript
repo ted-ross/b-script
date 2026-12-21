@@ -171,8 +171,8 @@ def import2(repo, blockfiles, tag):
     count = 0
     if not error:
         for text in validatedBlocks:
+            desc = BlockDescriptor(text)
             try:
-                desc = BlockDescriptor(text)
                 repo.store.importValidatedBlock(text, tag)
                 click.echo(f"Imported {desc.name}")
                 count += 1

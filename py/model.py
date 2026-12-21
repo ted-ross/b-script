@@ -15,6 +15,7 @@
 from enum import Enum
 from dataclasses import dataclass, field
 from pydantic import TypeAdapter
+import time
 
 #============================================================================================================
 # Library Block Datatypes
@@ -51,7 +52,7 @@ class BlockSpec:
     configSchema: dict | None = None
     interfaces: dict[str, BlockInterface] = field(default_factory=dict)
     body: list[BodyItem] | None = None
-    composite: dict[str, CompositeItem] | None = None
+    composite: dict[str, CompositeSubBlock] | None = None
     extends: str | None = None
 
 
@@ -75,7 +76,7 @@ class BodyItem:
 
 
 @dataclass
-class CompositeItem:
+class CompositeSubBlock:
     block: str
     config: dict | None = None
     interfaceConfig: dict[str, dict] | None = None
@@ -111,18 +112,34 @@ class ImageBlock:
     name: str
     libraryBlock: Block
     config: dict
-    interfaces: list[ImageInterface]
+    labels: dict[str, str]
+    interfaces: dict[str, BoundInterface]
 
 
 @dataclass
-class ImageInterface:
-    parentBlock: Block
+class BoundInterface:
+    parentBlock: ImageBlock
     interfaceName: str
     config: dict
-    boundPeers: list[ImageInterface]
+    boundPeers: list[BoundInterface]
 
 
 ImageAdaptor = TypeAdapter(Image)
+
+
+@dataclass
+class BuildLog:
+    startTime: float
+    duration: float
+    lines: list[str]
+
+    def __init__(self):
+        self.startTime = time.time()
+        timetuple = time.localtime(self.startTime)
+        self.lines.append(f"Log started at: {time.asctime(timetuple)} ({time.tzname[timetuple.tm_isdst]})")
+
+    def end(self):
+        self.duration = time.time() - self.startTime
 
 
 #============================================================================================================
@@ -207,8 +224,11 @@ def SemanticCheck(doc: dict):
     _semanticCheck(block)
 
 
-def BuildImage(rootBlockName: str):
+def BuildImage(rootBlockName: str) -> tuple[Image | None, BuildLog]:
     """
     Flatten and build an application image using the provided root block (by name)
-    This will need to access the library to populate the image blocks (move the DB utilities into a separate file)
     """
+    log = BuildLog()
+
+    log.end()
+    return None, log

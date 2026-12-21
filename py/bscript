@@ -14,36 +14,19 @@
 #
 
 import os
-import posixpath
 import sys
-
 import click
-import sqlite3
-import hashlib
-import yaml
-import json
-from yaml.composer import ComposerError
-from jsonschema import validate, ValidationError
-import oras.client
-from model import SemanticCheck, ModelError
-from blockstore import Store
-
-
-class BlockConflict(Exception):
-    pass
-
-
-class BlockNotFound(Exception):
-    pass
+from blockstore import BlockConflict, BlockNotFound, Store, ValidateBlock, BlockDescriptor
 
 
 class Repo:
-    def __init__(self, home):
+    def __init__(self, home: str):
         self.home = home
-        self.store = Store(home)
         self.config = {}
         self.verbose = False
-        self.orasClient = oras.client.OrasClient()
+
+    def start(self):
+        self.store = Store(self.config.get('storehome', self.home))
 
     def set_config(self, key, value):
         self.config[key] = value
@@ -52,23 +35,6 @@ class Repo:
 
     def __repr__(self):
         return f"<Repo {self.home}>"
-
-
-class BlockDescriptor:
-    def __init__(self, doc):
-        if doc.__class__ == dict:
-            hash = hashlib.sha256()
-            hash.update(yaml.dump(doc).encode(encoding="utf-8", errors="strict"))
-            self.id    = hash.digest().hex()[0:12]
-            self.name  = doc['metadata']['name']
-            self.type  = doc['type']
-            self.style = 'composite' if 'composite' in doc['spec'] else 'simple'
-        else:
-            self.id    = doc[0]  # fix this... it's brittle
-            self.name  = doc[1]
-            self.tag   = doc[2]
-            self.type  = doc[3]
-            self.style = doc[4]
 
 
 pass_repo = click.make_pass_decorator(Repo)
@@ -94,6 +60,7 @@ def cli(ctx, config, verbose):
     ctx.obj.verbose = verbose
     for key, value in config:
         ctx.obj.set_config(key, value)
+    ctx.obj.start()
 
 
 #=================================================================================================
@@ -114,10 +81,14 @@ def cli(ctx, config, verbose):
 @pass_repo
 def blocks(repo, filter, quiet):
     """List blocks in local storage"""
-    blocks = getBlocks()
+    blocks = repo.store.getBlocks()
     if quiet:
+        idSet = []
         for block in blocks:
-            click.echo(block['id'])
+            if block.id not in idSet:
+                idSet.append(block.id)
+        for id in idSet:
+            click.echo(id)
     else:
         headers = {
             'name'  : 'REPOSITORY',
@@ -126,7 +97,7 @@ def blocks(repo, filter, quiet):
             'type'  : 'TYPE',
             'style' : 'STYLE',
         }
-        printTable(headers, blocks)
+        printTable(headers, blocks, getvalue=lambda o,k: o.__getattribute__(k))
 
 
 #=================================================================================================
@@ -138,7 +109,7 @@ def blocks(repo, filter, quiet):
 def block(repo, blockid):
     """Retrieve the text of a block from local storage"""
     try:
-        desc, block_text = getFirstBlockById(blockid)
+        desc, block_text = repo.store.getFirstBlockById(blockid)
         click.echo(block_text)
     except BlockNotFound:
         click.echo(f"Block not found: {blockid}")
@@ -155,29 +126,12 @@ def check(ctx, blockfiles):
 
     This will validate the block specification, reporting any schema violations or other problems.
     """
-    dir = os.path.dirname(os.path.realpath(__file__))
-    schemafile = os.path.join(dir, 'block-schema.yaml')
-    with open(schemafile, "r") as sfile:
-        schema = yaml.safe_load(sfile)
-
     error_seen = False
     for f in blockfiles:
         click.echo(f"{f.name} - ", nl=False)
         try:
-            doc = yaml.safe_load(f)
-            validate(instance=doc, schema=schema)
-            desc = BlockDescriptor(doc)
-            SemanticCheck(doc)
+            ValidateBlock(f)
             click.echo("VALID")
-        except ComposerError as e:
-            click.echo(f"Yaml error: {e}")
-            error_seen = True
-        except ValidationError as e:
-            click.echo(f"Validation error: {e.message}")
-            error_seen = True
-        except ModelError as e:
-            click.echo(f"Semantic error: {e}")
-            error_seen = True
         except Exception as e:
             click.echo(e)
             error_seen = True
@@ -201,31 +155,25 @@ def import2(repo, blockfiles, tag):
 
     This will validate the block specification, then import it into local storage.
     """
-    dir = os.path.dirname(os.path.realpath(__file__))
-    schemafile = os.path.join(dir, 'block-schema.yaml')
-    with open(schemafile, "r") as sfile:
-        schema = yaml.safe_load(sfile)
-
-    importedBlocks = []
-    error          = False
+    validatedBlocks = []
+    error    = False
+    filename = "unknown"
     try:
         for f in blockfiles:
+            filename = f.name
             yaml_text = f.read()
-            doc = yaml.safe_load(yaml_text)
-            validate(instance=doc, schema=schema)
-            desc = BlockDescriptor(doc)
-            importedBlocks.append((desc, doc, yaml_text))
+            ValidateBlock(yaml_text)
+            validatedBlocks.append(yaml_text)
     except Exception as e:
-        click.echo(e)
-        click.echo("Try checking the input file first.")
+        click.echo(f"Error in {filename} - {e}")
         error = True
 
     count = 0
     if not error:
-        for b in importedBlocks:
-            desc = b[0]
+        for text in validatedBlocks:
             try:
-                importBlock(desc, b[1], b[2], tag)
+                desc = BlockDescriptor(text)
+                repo.store.importValidatedBlock(text, tag)
                 click.echo(f"Imported {desc.name}")
                 count += 1
             except BlockConflict as e:
@@ -262,13 +210,7 @@ def rm(repo, blocks, all):
 def tag(repo, blockid, nametag):
     """Add a tag to an existing block"""
     try:
-        elements = nametag.split(':')
-        if len(elements) != 2:
-            raise Exception(f"New tag must be in the form of NAME:TAG")
-        name = elements[0]
-        tag  = elements[1]
-        desc, text = getFirstBlockById(blockid)
-        addNewTag(blockid, name, tag, desc)
+        repo.store.addNewTag(blockid, nametag)
     except Exception as e:
         click.echo(e)
 
@@ -279,27 +221,10 @@ def tag(repo, blockid, nametag):
 @cli.command()
 @click.argument("block")
 @pass_repo
-def pull(repo, block):
+def pull(repo: Repo, block: str):
     """Pull a block from a repository into local storage"""
     try:
-        segments = block.split('/')
-        colonsplit = block.split(':')
-        tag = colonsplit[1] if len(colonsplit) > 1 else 'latest'
-        repoLogin(segments[0])
-        res = repo.orasClient.pull(target=block)
-
-        dir = os.path.dirname(os.path.realpath(__file__))
-        schemafile = os.path.join(dir, 'block-schema.yaml')
-        with open(schemafile, "r") as sfile:
-            schema = yaml.safe_load(sfile)
-
-        with open(res[0], 'r') as f:
-            text = f.read()
-        doc = yaml.safe_load(text)
-        validate(instance=doc, schema=schema)
-
-        desc = BlockDescriptor(doc)
-        importBlock(desc, doc, text, tag)
+        repo.store.pullFromRepo(block)
     except Exception as e:
         click.echo(e)
 
@@ -313,15 +238,7 @@ def pull(repo, block):
 def push(repo, nametag):
     """Push a block from local storage to a repository"""
     try:
-        desc, text = getBlockByTag(nametag)
-        segments = desc.name.split('/')
-        repoLogin(segments[0])
-        tempfile = '.tmp-%s' % desc.id
-        with open(tempfile, 'w') as f:
-            f.write(text)
-        repo.orasClient.push(files=[tempfile], target='%s:%s' % (desc.name, desc.tag))
-        os.remove(tempfile)
-
+        repo.store.pushToRepo(nametag)
     except Exception as e:
         click.echo(e)
 
@@ -368,121 +285,14 @@ def rmi(repo, image):
     """Remove a built application image"""
     pass
 
-##
-## TODO - Move all this DB-access stuff into a separate file so it can be shared with the model utilities.
-##
-@pass_repo
-def getBlocks(repo):
-    dbfile = os.path.join(repo.storePath, 'blocks.db')
-    with sqlite3.connect(dbfile) as conn:
-        cursor = conn.cursor()
-        maybeCreateTable(cursor)
-        cursor.execute("SELECT id, name, tag, type, style FROM blocks")
-        rows = cursor.fetchall()
-        blocks = []
-        for row in rows:
-            blocks.append({
-                'id'    : row[0],
-                'name'  : row[1],
-                'tag'   : row[2],
-                'type'  : row[3],
-                'style' : row[4],
-            })
-        return blocks
 
-
-@pass_repo
-def getFirstBlockById(repo, id):
-    dbfile = os.path.join(repo.storePath, 'blocks.db')
-    with sqlite3.connect(dbfile) as conn:
-        cursor = conn.cursor()
-        maybeCreateTable(cursor)
-        cursor.execute("SELECT id, name, tag, type, style FROM blocks where id = ?", (id,))
-        rows = cursor.fetchall()
-        if len(rows) == 0:
-            raise BlockNotFound(f"No block found with ID {id}")
-        else:
-            desc = BlockDescriptor(rows[0])
-            with open(os.path.join(repo.blockPath, "%s.yaml" % desc.id), "r") as infile:
-                return (desc, infile.read())
-
-
-@pass_repo
-def getBlockByTag(repo, nametag):
-    elements = nametag.split(':')
-    if len(elements) != 2:
-        raise BlockNotFound("Name and tag must be in the form of NAME:TAG")
-    name = elements[0]
-    tag  = elements[1]
-    dbfile = os.path.join(repo.storePath, 'blocks.db')
-    with sqlite3.connect(dbfile) as conn:
-        cursor = conn.cursor()
-        maybeCreateTable(cursor)
-        cursor.execute("SELECT id, name, tag, type, style FROM blocks where name = ? and tag = ?", (name, tag))
-        rows = cursor.fetchall()
-        if len(rows) == 0:
-            raise BlockNotFound(f"No block found with NAME:TAG {name}:{tag}")
-        else:
-            desc = BlockDescriptor(rows[0])
-            with open(os.path.join(repo.blockPath, "%s.yaml" % desc.id), "r") as infile:
-                return (desc, infile.read())
-
-
-@pass_repo
-def addNewTag(repo, blockid, name, tag, desc):
-    dbfile  = os.path.join(repo.storePath, 'blocks.db')
-    with sqlite3.connect(dbfile) as conn:
-        cursor = conn.cursor()
-        maybeCreateTable(cursor)
-        cursor.execute("SELECT id FROM blocks WHERE name = ? AND tag = ?", (name, tag))
-        rows = cursor.fetchall()
-        if len(rows) > 0:
-            raise Exception(f"NAME:TAG already exists: {name}:{tag}")
-        cursor.execute("INSERT INTO blocks (id, name, tag, type, style) VALUES (?, ?, ?, ?, ?)",
-                       (blockid, name, tag, desc.type, desc.style))
-
-
-@pass_repo
-def importBlock(repo, desc, doc, original, tag):
-    dbfile  = os.path.join(repo.storePath, 'blocks.db')
-    docText = yaml.dump(doc)
-
-    with sqlite3.connect(dbfile) as conn:
-        cursor = conn.cursor()
-        maybeCreateTable(cursor)
-        cursor.execute("SELECT id, name, tag FROM blocks")
-        rows = cursor.fetchall()
-        for row in rows:
-            if row[0] == desc.id or (row[1] == desc.name and row[2] == tag):
-                raise BlockConflict(f'{desc.name}:{tag} ({desc.id}) conflicts with an existing block')
-        with open(os.path.join(repo.blockPath, "%s.yaml" % desc.id), "w") as outfile:
-            outfile.write(original)
-        cursor.execute("INSERT INTO blocks (id, name, tag, type, style) VALUES (?,?,?,?,?)",
-                       (desc.id, desc.name, tag, desc.type, desc.style))
-
-
-@pass_repo
-def repoLogin(repo, prefix):
-    try:
-        path = os.path.join(os.getenv('XDG_RUNTIME_DIR', './'), 'containers', 'auth.json')
-        with open(path, 'r') as f:
-            doc = json.load(f)
-            auths = doc['auths']
-            a = auths[prefix]
-            pair = a['auth'].decode('base64')
-            elements = pair.split(':')
-            repo.orasClient.login(password=elements[1], username=elements[0])
-    except Exception:
-        pass
-
-
-def printTable(headers, rows, space=2):
+def printTable(headers, rows, space=2, getvalue=lambda o,k: o[k]):
     widths = {}
     for k,d in headers.items():
         widths[k] = len(d)
     for r in rows:
         for k in headers.keys():
-            tlen = len(r[k])
+            tlen = len(getvalue(r,k))
             if tlen > widths[k]:
                 widths[k] = tlen
     for k,d in headers.items():
@@ -492,8 +302,9 @@ def printTable(headers, rows, space=2):
     click.echo("")
     for r in rows:
         for k in headers.keys():
-            click.echo(r[k], nl=False)
-            for i in range(widths[k] + space - len(r[k])):
+            val = getvalue(r, k)
+            click.echo(val, nl=False)
+            for i in range(widths[k] + space - len(val)):
                 click.echo(' ', nl=False)
         click.echo("")
 

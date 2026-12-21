@@ -12,12 +12,8 @@
 # limitations under the License.
 #
 
-import subprocess
+from utils import bscript
 
-def bscript(args):
-    line = ['../py/bscript']
-    line.extend(args)
-    return subprocess.run(line, capture_output=True, text=True, check=False)
 
 class TestCheck:
     def check(self, block):

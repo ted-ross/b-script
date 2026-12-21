@@ -20,46 +20,46 @@ class TestCheck:
         return bscript(['check', block])
 
     def test_01_affinity(self):
-        result = self.check('test-blocks/errors/affinity-error.yaml')
+        result = self.check('test-blocks/invalid/affinity-error.yaml')
         assert result.returncode == 1
         assert "Semantic error: Body item 'readme' in block 'textname' has affinity 'third' that is not an interface on the block" in result.stdout
 
     def test_02_binding_block(self):
-        result = self.check('test-blocks/errors/binding-block-error.yaml')
+        result = self.check('test-blocks/invalid/binding-block-error.yaml')
         assert result.returncode == 1
         assert "Semantic error: Binding 'connector' in sub-block 'deployment-manager-webhook' in block 'block-name' references non-existing block 'wrong-server'" in result.stdout
 
     def test_03_binding_super(self):
-        result = self.check('test-blocks/errors/binding-super-error.yaml')
+        result = self.check('test-blocks/invalid/binding-super-error.yaml')
         assert result.returncode == 1
         assert "Semantic error: Binding 'user' in sub-block 'api-server' in block 'block-name' references non-existing super iterface 'wrong-api'" in result.stdout
 
     def test_04_component_iface(self):
-        result = self.check('test-blocks/errors/component-iface-errors.yaml')
+        result = self.check('test-blocks/invalid/component-iface-errors.yaml')
         assert result.returncode == 1
         assert "Semantic error: Interface 'second' in COMPONENT block 'textname' has SOUTH polarity" in result.stdout
 
     def test_05_connector_iface(self):
-        result = self.check('test-blocks/errors/connector-iface-errors.yaml')
+        result = self.check('test-blocks/invalid/connector-iface-errors.yaml')
         assert result.returncode == 1
         assert "Semantic error: Interface 'second' in CONNECTOR block 'textname' has NORTH polarity" in result.stdout
 
     def test_06_general_iface(self):
-        result = self.check('test-blocks/errors/general-iface-errors.yaml')
+        result = self.check('test-blocks/invalid/general-iface-errors.yaml')
         assert result.returncode == 1
         assert "Semantic error: Interface 'third' in GENERAL block 'textname' has unspecified polarity" in result.stdout
 
     def test_07_missing_metadata(self):
-        result = self.check('test-blocks/errors/missing-metadata.yaml')
+        result = self.check('test-blocks/invalid/missing-metadata.yaml')
         assert result.returncode == 1
         assert "Validation error: 'metadata' is a required property" in result.stdout
 
     def test_08_missing_name(self):
-        result = self.check('test-blocks/errors/missing-name.yaml')
+        result = self.check('test-blocks/invalid/missing-name.yaml')
         assert result.returncode == 1
         assert "Validation error: 'name' is a required property" in result.stdout
 
     def test_09_toplevel_iface(self):
-        result = self.check('test-blocks/errors/toplevel-iface-errors.yaml')
+        result = self.check('test-blocks/invalid/toplevel-iface-errors.yaml')
         assert result.returncode == 1
         assert "Semantic error: TOPLEVEL block 'textname' has more than zero interfaces" in result.stdout

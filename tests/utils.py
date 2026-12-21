@@ -16,7 +16,7 @@ import subprocess
 
 STORE_HOME = 'storehome'
 
-def bscript(args):
+def bscript(args: list[str]):
     line = ['../py/bscript']
     line.extend(['--config', 'storehome', STORE_HOME])
     line.extend(args)

@@ -17,28 +17,24 @@ metadata:
 type: component
 spec:
   configSchema:
-    type: object
-    properties:
-      replicas:
-        type: number
-        default: 1
-      selectorKey:
-        type: string
-        default: application
-      selectorValue:
-        type: string
-        default: nearestprime
+    replicas:
+      type: number
+      default: 1
+    selectorKey:
+      type: string
+      default: application
+    selectorValue:
+      type: string
+      default: nearestprime
   interfaces:
     postgres:
       role: connect
     control:
       role: accept
       configSchema:
-        type: object
-        properties:
-          port:
-            type: number
-            default: 8000
+        port:
+          type: number
+          default: 8000
   body:
   - name: adr-1
     description: "Short Text of ADR"

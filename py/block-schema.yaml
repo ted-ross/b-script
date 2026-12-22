@@ -43,8 +43,24 @@ properties:
     additionalProperties: false
     properties:
       configSchema:
-        description: The schema for the block's configuration, including default values.
-        $ref: "https://json-schema.org/draft/2020-12/schema"
+        type: object
+        additionalProperties:
+          type: object
+          additionalProperties: false
+          properties:
+            description:
+              type: string
+            type:
+              type: string
+              enum: [ string, number, boolean ]
+            enum:
+              type: array
+              items:
+                type: string
+            default:
+              type: [ string, number, boolean ]
+            description:
+              type: string
       interfaces:
         description: The list of the block's interfaces
         type: object
@@ -62,8 +78,24 @@ properties:
               type: number
               default: 0
             configSchema:
-              description: The schema for the interface's configuration, including default values.
-              $ref: "https://json-schema.org/draft/2020-12/schema"
+              type: object
+              additionalProperties:
+                type: object
+                additionalProperties: false
+                properties:
+                  description:
+                    type: string
+                  type:
+                    type: string
+                    enum: [ string, number, boolean ]
+                  enum:
+                    type: array
+                    items:
+                      type: string
+                  default:
+                    type: [ string, number, boolean ]
+                  description:
+                    type: string
       body:
         type: array
         items:

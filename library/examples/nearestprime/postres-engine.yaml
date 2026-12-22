@@ -17,37 +17,33 @@ metadata:
 type: component
 spec:
   configSchema:
-    type: object
-    properties:
-      selectorKey:
-        type: string
-        default: block
-      selectorValue:
-        type: string
-        default: postgresql
-      POSTGRES_DB:
-        type: string
-        default: demo-db
-      POSTGRES_USER:
-        type: string
-        default: access
-      POSTGRES_PASSWORD:
-        type: string
-        default: demopass
-      imageVersion:
-        type: string
-        default: "15"
+    selectorKey:
+      type: string
+      default: block
+    selectorValue:
+      type: string
+      default: postgresql
+    POSTGRES_DB:
+      type: string
+      default: demo-db
+    POSTGRES_USER:
+      type: string
+      default: access
+    POSTGRES_PASSWORD:
+      type: string
+      default: demopass
+    imageVersion:
+      type: string
+      default: "15"
   interfaces:
     postgres:
       role: accept
     files:
       role: mount
       configSchema:
-        type: object
-        properties:
-          volumeSize:
-            type: string
-            default: 5Gi
+        volumeSize:
+          type: string
+          default: 5Gi
   body:
   - name: deployment
     phase: allocate

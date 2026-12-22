@@ -17,47 +17,39 @@ metadata:
 type: component
 spec:
   configSchema:
-    type: object
-    properties:
-      replicas:
-        type: number
-        default: 1
-      selectorKey:
-        type: string
-        default: application
-      selectorValue:
-        type: string
-        default: api-server
-      healthCheckPort:
-        type: number
-        default: 8010
+    replicas:
+      type: number
+      default: 1
+    selectorKey:
+      type: string
+      default: application
+    selectorValue:
+      type: string
+      default: api-server
+    healthCheckPort:
+      type: number
+      default: 8010
   interfaces:
     depoyment-manager-webhook:
       role: connect
     user:
       role: accept
       configSchema:
-        type: object
-        properties:
-          port:
-            type: number
-            default: 8020
+        port:
+          type: number
+          default: 8020
     deployment-manager:
       role: accept
       configSchema:
-        type: object
-        properties:
-          port:
-            type: number
-            default: 8030
+        port:
+          type: number
+          default: 8030
     deployment-monitor:
       role: accept
       configSchema:
-        type: object
-        properties:
-          port:
-            type: number
-            default: 8040
+        port:
+          type: number
+          default: 8040
   body:
   - name: adr-1
     description: "Short Text of ADR"

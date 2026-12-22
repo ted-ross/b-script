@@ -20,17 +20,15 @@ metadata:
 type: connector
 spec:
   configSchema:
-    type: object
-    properties:
-      storageClass:
-        type: string
-        default: ibmc-vpc-block-10iops-tier
-      accessModes:
-        type: string
-        default: ReadWriteMany
-      capacity:
-        type: string
-        default: 5Gi
+    storageClass:
+      type: string
+      default: ibmc-vpc-block-10iops-tier
+    accessModes:
+      type: string
+      default: ReadWriteMany
+    capacity:
+      type: string
+      default: 5Gi
   interfaces:
     mountpoint:
       role: mount

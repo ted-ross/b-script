@@ -17,56 +17,54 @@ metadata:
   name: quay.io/bscript/library/std/skupper-connector
 spec:
   configSchema:
-    type: object
-    properties:
-      keyPrefix:
-        type: string
-        description: "Prefix annotation for the generated routing keys"
-        default: tcp
-      distribution:
-        type: string
-        enum: [ balanced, closest ]
-        description: "Distribution algorithm used in the network for service traffic"
-        default: balanced
-      priority:
-        type: string
-        enum: [ lowest, "1", "2", "3", normal, "5", "6", "7", "8", "9", highest ]
-        description: "Priority used to forward service traffic through the network"
-        default: normal
-      protocol:
-        type: string
-        description: "Application protocol that runs over the transport"
-        default: none
-      connectorType:
-        type: string
-        enum: [ host, selector ]
-        description: "How the connector locates target processes"
-        default: selector
-      networkPolicyOnAcceptor:
-        type: boolean
-        description: "Generate network policy to match the acceptor"
-        default: false
-      networkPolicyOnConnector:
-        type: boolean
-        description: "Generate network policy to match the connector"
-        default: false
-      vanFlowTransport:
-        type: boolean
-        description: "Generate vanFlow transport events"
-        default: false
-      vanFlowProtocol:
-        type: boolean
-        description: "Generate vanFlow protocol events"
-        default: false
-      requiredAverageRate:
-        type: number
-        description: Expected average bandwidth usage
-      requiredPeakRate:
-        type: number
-        description: Expected peak bandwidth usage
-      requiredLatency:
-        type: number
-        description: Minimum expected network latency
+    keyPrefix:
+      type: string
+      description: "Prefix annotation for the generated routing keys"
+      default: tcp
+    distribution:
+      type: string
+      enum: [ balanced, closest ]
+      description: "Distribution algorithm used in the network for service traffic"
+      default: balanced
+    priority:
+      type: string
+      enum: [ lowest, "1", "2", "3", normal, "5", "6", "7", "8", "9", highest ]
+      description: "Priority used to forward service traffic through the network"
+      default: normal
+    protocol:
+      type: string
+      description: "Application protocol that runs over the transport"
+      default: none
+    connectorType:
+      type: string
+      enum: [ host, selector ]
+      description: "How the connector locates target processes"
+      default: selector
+    networkPolicyOnAcceptor:
+      type: boolean
+      description: "Generate network policy to match the acceptor"
+      default: false
+    networkPolicyOnConnector:
+      type: boolean
+      description: "Generate network policy to match the connector"
+      default: false
+    vanFlowTransport:
+      type: boolean
+      description: "Generate vanFlow transport events"
+      default: false
+    vanFlowProtocol:
+      type: boolean
+      description: "Generate vanFlow protocol events"
+      default: false
+    requiredAverageRate:
+      type: number
+      description: Expected average bandwidth usage
+    requiredPeakRate:
+      type: number
+      description: Expected peak bandwidth usage
+    requiredLatency:
+      type: number
+      description: Minimum expected network latency
   interfaces:
     acceptor:
       role: accept

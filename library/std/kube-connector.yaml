@@ -19,29 +19,25 @@ metadata:
     platform: kubernetes
 spec:
   configSchema:
-    type: object
-    properties:
-      requiredAverageRate:
-        type: number
-        description: Expected average bandwidth usage
-      requiredPeakRate:
-        type: number
-        description: Expected peak bandwidth usage
-      requiredLatency:
-        type: number
-        description: Minimum expected network latency
+    requiredAverageRate:
+      type: number
+      description: Expected average bandwidth usage
+    requiredPeakRate:
+      type: number
+      description: Expected peak bandwidth usage
+    requiredLatency:
+      type: number
+      description: Minimum expected network latency
   interfaces:
     acceptor:
       role: accept
     connector:
       role: connect
       configSchema:
-        type: object
-        properties:
-          host:
-            type: string
-          port:
-            type: number
+        host:
+          type: string
+        port:
+          type: number
   body:
   - name: acceptor.yaml
     phase: allocate

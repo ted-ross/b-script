@@ -17,8 +17,12 @@ metadata:
 type: connector
 spec:
   configSchema:
-    serviceName: np-control.test
-    namePrefix: control
+    serviceName:
+      type: string
+      default: np-control.test
+    namePrefix:
+      type: string
+      default: control
   interfaces:
     connector:
       role: connect

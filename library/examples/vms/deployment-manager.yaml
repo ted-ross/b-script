@@ -17,31 +17,27 @@ metadata:
 type: component
 spec:
   configSchema:
-    type: object
-    properties:
-      replicas:
-        type: number
-        default: 1
-      selectorKey:
-        type: string
-        default: application
-      selectorValue:
-        type: string
-        default: deployment-manager
-      healthCheckPort:
-        type: number
-        default: 8010
+    replicas:
+      type: number
+      default: 1
+    selectorKey:
+      type: string
+      default: application
+    selectorValue:
+      type: string
+      default: deployment-manager
+    healthCheckPort:
+      type: number
+      default: 8010
   interfaces:
     api-server:
       role: connect
     webhook:
       role: accept
       configSchema:
-        type: object
-        properties:
-          port:
-            type: number
-            default: 8020
+        port:
+          type: number
+          default: 8020
   body:
   - name: deployment
     phase: allocate

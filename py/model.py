@@ -15,7 +15,12 @@
 from enum import Enum
 from dataclasses import dataclass, field
 from pydantic import TypeAdapter
+from typing import TYPE_CHECKING
 import time
+import humanize
+
+if TYPE_CHECKING:
+    from blockstore import Store
 
 #============================================================================================================
 # Library Block Datatypes
@@ -102,9 +107,31 @@ BlockAdaptor = TypeAdapter(Block)
 #============================================================================================================
 @dataclass
 class Image:
-    rootBlock: Block
-    imageBlocks: list[ImageBlock]
-    config: dict
+    store: Store
+    log: BuildLog
+    rootBlockName: str
+    libraryBlocks: dict[str, Block] = field(default_factory=dict)
+    rootBlock: Block | None = None
+    imageBlocks: list[ImageBlock] = field(default_factory=list)
+    config: dict = field(default_factory=dict)
+
+    def loadLibraries(self) -> None:
+        try:
+            self.log("Loading referenced library blocks")
+            self.addLibraryBlock(self.rootBlockName, isRoot=True)
+        except Exception as e:
+            self.log(f"Library error: {e}")
+            raise Exception()
+
+    def addLibraryBlock(self, name: str, isRoot: bool = False) -> None:
+        if name not in self.libraryBlocks:
+            block = _getLibraryBlock(self.store, name)
+            self.libraryBlocks[name] = block
+            if isRoot:
+                self.rootBlock = block
+            self.log(f"Added library block{' as root' if isRoot else ''}: {name}")
+            for subBlock in (block.spec.composite or {}).values():
+                self.addLibraryBlock(subBlock.block)
 
 
 @dataclass
@@ -132,14 +159,28 @@ class BuildLog:
     startTime: float
     duration: float
     lines: list[str]
+    result: str
 
     def __init__(self):
         self.startTime = time.time()
         timetuple = time.localtime(self.startTime)
-        self.lines.append(f"Log started at: {time.asctime(timetuple)} ({time.tzname[timetuple.tm_isdst]})")
+        self.lines = [f"Log started at: {time.asctime(timetuple)} ({time.tzname[timetuple.tm_isdst]})"]
+        self.result = 'ok'
 
-    def end(self):
+    def status(self, status: str) -> None:
+        self.result = status
+
+    def end(self) -> None:
+        self(f"Completed: {self.result}")
         self.duration = time.time() - self.startTime
+        self(f"Log duration: {humanize.naturaldelta(self.duration, minimum_unit='milliseconds')}")
+
+    def print(self) -> None:
+        for line in self.lines:
+            print(line)
+
+    def __call__(self, text: str) -> None:
+        self.lines.append(text)
 
 
 #============================================================================================================
@@ -205,10 +246,18 @@ def _checkBindings(block: Block):
 def _semanticCheck(block):
     """
     Perform semantic checks and transformations on a block.
+    Raise ModelError exceptions if there are any discrepancies
     """
     _checkPolarities(block)
     _checkAffinities(block)
     _checkBindings(block)
+
+
+def _getLibraryBlock(store: Store, blockName: str) -> Block:
+    desc, doc = store.getBlockByTag(blockName, returnObject=True)
+    block = BlockAdaptor.validate_python(doc)
+    _semanticCheck(block)
+    return block
 
 
 
@@ -224,11 +273,21 @@ def SemanticCheck(doc: dict):
     _semanticCheck(block)
 
 
-def BuildImage(rootBlockName: str) -> tuple[Image | None, BuildLog]:
+def BuildImage(store: Store, rootBlockName: str) -> Image:
     """
     Flatten and build an application image using the provided root block (by name)
     """
     log = BuildLog()
+    image = Image(store, log, rootBlockName)
+
+    try:
+        ##
+        ## Recursively load the all of the referenced library blocks
+        ##
+        image.loadLibraries()
+
+    except Exception as e:
+        pass
 
     log.end()
-    return None, log
+    return image

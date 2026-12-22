@@ -21,18 +21,18 @@ spec:
       role: accept
   composite:
     api-server:
-      block: vms/api-server
+      block: quay.io/tedlross/block/vms/api-server:latest
       labels:
         siteClass: server
       bindings:
         user:
           super: user-api
     deployment-manager:
-      block: vms/deployment-manager
+      block: quay.io/tedlross/block/vms/deployment-manager:latest
       labels:
         siteClass: server
     deployment-manager-api:
-      block: quay.io/bscript/library/std/kube-connector:latest
+      block: quay.io/bscript/library/std/tcp-connector:0.1.0
       interfaceConfig:
         connector:
           host: dm-api
@@ -45,7 +45,7 @@ spec:
           block: api-server
           interface: deployment-manager
     deployment-manager-webhook:
-      block: quay.io/bscript/library/std/kube-connector:latest
+      block: quay.io/bscript/library/std/tcp-connector:0.1.0
       interfaceConfig:
         connector:
           host: dm-webhook

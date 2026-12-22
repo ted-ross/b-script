@@ -17,6 +17,7 @@ import os
 import sys
 import click
 from blockstore import BlockConflict, BlockNotFound, Store, ValidateBlock, BlockDescriptor
+from model import BuildImage
 
 
 class Repo:
@@ -246,11 +247,16 @@ def push(repo, nametag):
 # build - TODO
 #=================================================================================================
 @cli.command()
-@click.argument("block")
+@click.argument("blockname")
 @pass_repo
-def build(repo, blockid):
+def build(repo, blockname):
     """Build a composite block into an application image"""
-    pass
+    try:
+        image = BuildImage(repo.store, blockname)
+        if repo.verbose:
+            image.log.print()
+    except Exception as e:
+        click.echo(e)
 
 
 #=================================================================================================
@@ -286,6 +292,9 @@ def rmi(repo, image):
     pass
 
 
+#=================================================================================================
+# Utilities
+#=================================================================================================
 def printTable(headers, rows, space=2, getvalue=lambda o,k: o[k]):
     widths = {}
     for k,d in headers.items():

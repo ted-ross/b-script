@@ -69,7 +69,7 @@ class Store:
         os.makedirs(self.imagePath, 0o700, exist_ok=True)
         self.orasClient = oras.client.OrasClient()
 
-    def maybeCreateTable(self, cursor):
+    def maybeCreateTable(self, cursor) -> None:
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS blocks (
                 key INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -81,7 +81,7 @@ class Store:
             )
         """)
 
-    def repoLogin(self, prefix: str):
+    def repoLogin(self, prefix: str) -> None:
         try:
             path = os.path.join(os.getenv('XDG_RUNTIME_DIR', './'), 'containers', 'auth.json')
             with open(path, 'r') as f:
@@ -109,7 +109,7 @@ class Store:
                 with open(os.path.join(self.blockPath, "%s.yaml" % desc.id), "r") as infile:
                     return (desc, infile.read())
 
-    def getBlocks(self):
+    def getBlocks(self) -> list[BlockDescriptor]:
         dbfile = os.path.join(self.storePath, 'blocks.db')
         with sqlite3.connect(dbfile) as conn:
             conn.row_factory = sqlite3.Row
@@ -122,7 +122,7 @@ class Store:
                 blocks.append(BlockDescriptor(row))
             return blocks
 
-    def getBlockByTag(self, nametag: str):
+    def getBlockByTag(self, nametag: str, returnObject: bool = False) -> tuple[BlockDescriptor, str]:
         elements = nametag.split(':')
         if len(elements) != 2:
             raise BlockNotFound("Name and tag must be in the form of NAME:TAG")
@@ -140,7 +140,11 @@ class Store:
             else:
                 desc = BlockDescriptor(rows[0])
                 with open(os.path.join(self.blockPath, "%s.yaml" % desc.id), "r") as infile:
-                    return (desc, infile.read())
+                    text = infile.read()
+                    if returnObject:
+                        return (desc, yaml.safe_load(text))
+                    else:
+                        return (desc, text)
 
     def addNewTag(self, blockId: str, nametag: str):
         elements = nametag.split(':')

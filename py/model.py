@@ -44,6 +44,12 @@ class PhaseType(Enum):
     DOCUMENT = 'document'
 
 
+class SchemaType(Enum):
+    STRING  = 'string'
+    NUMBER  = 'number'
+    BOOLEAN = 'boolean'
+
+
 @dataclass
 class Block:
     """This class represents a single BScript block"""
@@ -54,7 +60,7 @@ class Block:
 
 @dataclass
 class BlockSpec:
-    configSchema: dict | None = None
+    configSchema: dict[str, ConfigSchemaItem] = field(default_factory=dict)
     interfaces: dict[str, BlockInterface] = field(default_factory=dict)
     body: list[BodyItem] | None = None
     composite: dict[str, CompositeSubBlock] | None = None
@@ -62,11 +68,19 @@ class BlockSpec:
 
 
 @dataclass
+class ConfigSchemaItem:
+    type: SchemaType
+    enum: list[str] | None = None
+    default: str | int | bool | None = None
+    description: str | None = None
+
+
+@dataclass
 class BlockInterface:
     role : str
     polarity : PolarityType | None = None
     maxBindings : int | None = None
-    configSchema : dict | None = None
+    configSchema : dict[str, ConfigSchemaItem] = field(default_factory=dict)
 
 
 @dataclass
@@ -148,7 +162,10 @@ class ImageBlock:
     interfaces: dict[str, BoundInterface] = field(default_factory=dict)
 
     def initialize(self) -> None:
-        pass
+        _preloadDefaults(self.libraryBlock.spec.configSchema, self.config)
+        for ifname, ifitem in self.libraryBlock.spec.interfaces.items():
+            iface = BoundInterface(self, ifname)
+            _preloadDefaults(ifitem.configSchema, iface.config)
 
 
 @dataclass
@@ -237,18 +254,27 @@ def _checkBindings(block: Block):
     For composite blocks, check what we can in the bindings given that we are only looking at a single block.
     - 'super' bindings must match an interface on the block.
     - Interface bindings must reference blocks in the composite.
+    - All bindings in the composite must have exactly one super in the sub-blocks
       Note that we cannot, at this time, validate the interface names for the contained blocks.
     """
     if block.spec.composite:
         subBlocks = block.spec.composite.keys()
         interfaces = block.spec.interfaces.keys()
+        supers = []
         for subBlock, comp in block.spec.composite.items():
             if comp.bindings:
                 for bref, binding in comp.bindings.items():
+                    if binding.super:
+                        if binding.super in supers:
+                            raise ModelError(f"More than one 'super' interface for {binding.super}")
+                        supers.append(binding.super)
                     if binding.super and binding.super not in interfaces:
                         raise ModelError(f"Binding '{bref}' in sub-block '{subBlock}' in block '{block.metadata['name']}' references non-existing super iterface '{binding.super}'")
                     if binding.block and binding.block not in subBlocks:
                         raise ModelError(f"Binding '{bref}' in sub-block '{subBlock}' in block '{block.metadata['name']}' references non-existing block '{binding.block}'")
+        diff = [item for item in interfaces if item not in supers]
+        if len(diff) > 0:
+            raise ModelError(f"Interface(s) in a composite with no underlying supers: {diff}")
 
 
 def _semanticCheck(block):
@@ -266,6 +292,12 @@ def _getLibraryBlock(store: Store, blockName: str) -> Block:
     block = BlockAdaptor.validate_python(doc)
     _semanticCheck(block)
     return block
+
+
+def _preloadDefaults(schema: dict[str, ConfigSchemaItem], config: dict) -> None:
+    for name, schemaItem in schema.items():
+        if name not in config and schemaItem.default:
+            config[name] = schemaItem.default
 
 
 
@@ -293,10 +325,8 @@ def BuildImage(store: Store, rootBlockName: str) -> Image:
         ## Recursively load all of the referenced library blocks
         ##
         image.loadLibraries()
-
-        ##
-        ## 
-        ##
+        if isinstance(image.rootBlock, Block):
+            image.instantiateSubBlocks(image.rootBlock)
 
     except Exception as e:
         pass

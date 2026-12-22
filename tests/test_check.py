@@ -63,3 +63,13 @@ class TestCheck:
         result = self.check('test-blocks/invalid/toplevel-iface-errors.yaml')
         assert result.returncode == 1
         assert "Semantic error: TOPLEVEL block 'textname' has more than zero interfaces" in result.stdout
+
+    def test_10_conflicting_supers(self):
+        result = self.check('test-blocks/invalid/conflicting-supers.yaml')
+        assert result.returncode == 1
+        assert "Semantic error: More than one 'super' interface for right-api" in result.stdout
+
+    def test_11_missing_supers(self):
+        result = self.check('test-blocks/invalid/missing-super.yaml')
+        assert result.returncode == 1
+        assert "Semantic error: Interface(s) in a composite with no underlying supers: ['other-api', 'third-api']" in result.stdout

@@ -59,8 +59,6 @@ properties:
                 type: string
             default:
               type: [ string, number, boolean ]
-            description:
-              type: string
       interfaces:
         description: The list of the block's interfaces
         type: object
@@ -94,8 +92,6 @@ properties:
                       type: string
                   default:
                     type: [ string, number, boolean ]
-                  description:
-                    type: string
       body:
         type: array
         items:

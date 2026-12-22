@@ -133,22 +133,30 @@ class Image:
             for subBlock in (block.spec.composite or {}).values():
                 self.addLibraryBlock(subBlock.block)
 
+    def instantiateSubBlocks(self, libraryBlock: Block, path: str = '/') -> None:
+        for name, subBlock in (libraryBlock.spec.composite or {}).items():
+            image = ImageBlock(path + name, libraryBlock)
+            image.initialize()
+
 
 @dataclass
 class ImageBlock:
-    name: str
+    path: str
     libraryBlock: Block
-    config: dict
-    labels: dict[str, str]
-    interfaces: dict[str, BoundInterface]
+    config: dict = field(default_factory=dict)
+    labels: dict[str, str] = field(default_factory=dict)
+    interfaces: dict[str, BoundInterface] = field(default_factory=dict)
+
+    def initialize(self) -> None:
+        pass
 
 
 @dataclass
 class BoundInterface:
     parentBlock: ImageBlock
     interfaceName: str
-    config: dict
-    boundPeers: list[BoundInterface]
+    config: dict = field(default_factory=dict)
+    boundPeers: list[BoundInterface] = field(default_factory=list)
 
 
 ImageAdaptor = TypeAdapter(Image)
@@ -282,9 +290,13 @@ def BuildImage(store: Store, rootBlockName: str) -> Image:
 
     try:
         ##
-        ## Recursively load the all of the referenced library blocks
+        ## Recursively load all of the referenced library blocks
         ##
         image.loadLibraries()
+
+        ##
+        ## 
+        ##
 
     except Exception as e:
         pass

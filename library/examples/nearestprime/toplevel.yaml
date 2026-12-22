@@ -13,20 +13,20 @@
 #
 
 metadata:
-  name: quay.io/tedlross/block/nearestprime/container
+  name: quay.io/tedlross/block/nearestprime/container:latest
 type: toplevel
 spec:
   composite:
     mainApp:
-      block: quay.io/tedlross/block/nearestprime/main
+      block: quay.io/tedlross/block/nearestprime/main:latest
       labels:
         class: hq
     requestIngress:
-      block: quay.io/tedlross/block/nearestprime/ingress
+      block: quay.io/tedlross/block/nearestprime/ingress:latest
       labels:
         class: hq
     request-ingress-to-main:
-      block: quay.io/bscript/library/std/skupper-connector:latest
+      block: quay.io/bscript/library/std/tcp-connector:0.1.0
       config:
         keyPrefix: http-ingress
         protocol: http

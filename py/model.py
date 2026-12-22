@@ -149,9 +149,12 @@ class Image:
 
     def instantiateSubBlocks(self, libraryBlock: Block, path: str = '/') -> None:
         for name, subBlock in (libraryBlock.spec.composite or {}).items():
-            image = ImageBlock(path + name, libraryBlock)
+            blockPath = path + name
+            subLibrary = self.libraryBlocks[subBlock.block]
+            image = ImageBlock(blockPath, subLibrary)
+            self.log(f"Created image block: {blockPath} ({subBlock.block})")
             image.initialize()
-
+            self.instantiateSubBlocks(subLibrary, blockPath + '/')
 
 @dataclass
 class ImageBlock:

@@ -71,6 +71,11 @@ spec:
       role: accept
     connector:
       role: connect
+      configSchema:
+        host:
+          type: string
+        port:
+          type: number
   body:
   - name: van-acceptor
     phase: allocate

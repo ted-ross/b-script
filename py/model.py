@@ -130,6 +130,9 @@ class Image:
     config: dict = field(default_factory=dict)
 
     def loadLibraries(self) -> None:
+        """
+        Begin the recursive process of loading referenced library blocks from local storage
+        """
         try:
             self.log("Loading referenced library blocks")
             self.addLibraryBlock(self.rootBlockName, isRoot=True)
@@ -138,6 +141,9 @@ class Image:
             raise Exception()
 
     def addLibraryBlock(self, name: str, isRoot: bool = False) -> None:
+        """
+        Recursively load this block and all child blocks
+        """
         if name not in self.libraryBlocks:
             block = _getLibraryBlock(self.store, name)
             self.libraryBlocks[name] = block
@@ -148,16 +154,22 @@ class Image:
                 self.addLibraryBlock(subBlock.block)
 
     def instantiateSubBlocks(self, libraryBlock: Block, path: str = '/') -> None:
+        """
+        For every sub-block of a composite block, create an instance of the library.
+        Recursively create and configure child blocks.
+        """
         for name, subBlock in (libraryBlock.spec.composite or {}).items():
             blockPath = path + name
             subLibrary = self.libraryBlocks[subBlock.block]
-            image = ImageBlock(blockPath, subLibrary)
+            image = ImageBlock(self.log, blockPath, subLibrary)
             self.log(f"Created image block: {blockPath} ({subBlock.block})")
             image.initialize()
+            image.configure(subBlock.config, subBlock.interfaceConfig)
             self.instantiateSubBlocks(subLibrary, blockPath + '/')
 
 @dataclass
 class ImageBlock:
+    log: BuildLog
     path: str
     libraryBlock: Block
     config: dict = field(default_factory=dict)
@@ -165,10 +177,37 @@ class ImageBlock:
     interfaces: dict[str, BoundInterface] = field(default_factory=dict)
 
     def initialize(self) -> None:
+        """
+        Pre-load the configuration from the schema defaults.
+        Create and pre-configure the interfaces with empty BoundInterface records.
+        """
         _preloadDefaults(self.libraryBlock.spec.configSchema, self.config)
         for ifname, ifitem in self.libraryBlock.spec.interfaces.items():
             iface = BoundInterface(self, ifname)
             _preloadDefaults(ifitem.configSchema, iface.config)
+            self.interfaces[ifname] = iface
+
+    def configure(self, blockConfig: dict | None, ifaceConfig: dict[str, dict] | None) -> None:
+        """
+        Populate the configuration of this instance block and its interfaces.
+        """
+        blockSchema = self.libraryBlock.spec.configSchema
+        for k, v in (blockConfig or {}).items():
+            if k in blockSchema:
+                self.config[k] = v
+            else:
+                self.log(f"Warning: unknown config key '{k}' seen while configuring {self.path}")
+
+        for ifname, ifconfig in (ifaceConfig or {}).items():
+            if ifname in self.libraryBlock.spec.interfaces:
+                for k, v in (ifconfig or {}).items():
+                    if k in self.libraryBlock.spec.interfaces[ifname].configSchema:
+                        self.interfaces[ifname].config[k] = v
+                    else:
+                        self.log(f"Warning: unknown config key '{k}' seen while configuring interface {self.path}.{ifname}")
+            else:
+                self.log(f"Warning: unknown interface name '{ifname}' seen in interfaceConfig for {self.path}")
+
 
 
 @dataclass
@@ -291,7 +330,7 @@ def _semanticCheck(block):
 
 
 def _getLibraryBlock(store: Store, blockName: str) -> Block:
-    desc, doc = store.getBlockByTag(blockName, returnObject=True)
+    _, doc = store.getBlockByTag(blockName, returnObject=True)
     block = BlockAdaptor.validate_python(doc)
     _semanticCheck(block)
     return block

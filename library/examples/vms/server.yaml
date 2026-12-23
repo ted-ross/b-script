@@ -13,7 +13,7 @@
 #
 
 metadata:
-  name: quay.io/tedlross/block/vms/server
+  name: vms/server
 type: component
 spec:
   interfaces:
@@ -21,14 +21,14 @@ spec:
       role: accept
   composite:
     api-server:
-      block: quay.io/tedlross/block/vms/api-server:latest
+      block: vms/api-server:latest
       labels:
         siteClass: server
       bindings:
         user:
           super: user-api
     deployment-manager:
-      block: quay.io/tedlross/block/vms/deployment-manager:latest
+      block: vms/deployment-manager:latest
       labels:
         siteClass: server
     deployment-manager-api:

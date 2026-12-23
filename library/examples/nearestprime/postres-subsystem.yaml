@@ -16,7 +16,7 @@
 ## PostgresSql Database
 ##
 metadata:
-  name: quay.io/tedlross/block/postgres/subsystem
+  name: postgres/subsystem
 type: component
 spec:
   interfaces:
@@ -24,14 +24,14 @@ spec:
       role: accept
   composite:
     database:
-      block: quay.io/tedlross/block/postgres/engine
+      block: postgres/engine:latest
       labels:
         siteClass: hq
       bindings:
         postgres:
           super: postgres
     store:
-      block: quay.io/tedlross/block/postgres/volume
+      block: postgres/volume:latest
       bindings:
         mountpoint:
           block: database

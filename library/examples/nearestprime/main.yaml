@@ -13,7 +13,7 @@
 #
 
 metadata:
-  name: quay.io/tedlross/block/nearestprime/main
+  name: nearestprime/main
 type: component
 spec:
   interfaces:
@@ -21,11 +21,11 @@ spec:
       role: accept
   composite:
     database:
-      block: quay.io/tedlross/block/postgres/subsystem
+      block: postgres/subsystem:latest
       labels:
         siteClass: hq
     worker:
-      block: nearestprime
+      block: nearestprime:latest
       config:
         replicas: 2
       labels:
@@ -34,7 +34,7 @@ spec:
         control:
           super: request
     worker-to-database:
-      block: quay.io/bscript/library/std/skupper-connector:latest
+      block: quay.io/bscript/library/std/tcp-connector:0.1.0
       config:
         keyPrefix: pg
         protocol: postgres

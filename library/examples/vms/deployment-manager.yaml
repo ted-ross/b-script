@@ -13,7 +13,7 @@
 #
 
 metadata:
-  name: quay.io/tedlross/block/vms/deployment-manager
+  name: vms/deployment-manager
 type: component
 spec:
   configSchema:

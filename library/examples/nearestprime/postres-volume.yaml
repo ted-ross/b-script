@@ -16,7 +16,7 @@
 ## PostgresSql Database
 ##
 metadata:
-  name: quay.io/tedlross/block/postgres/volume
+  name: postgres/volume
 type: connector
 spec:
   configSchema:

@@ -13,7 +13,7 @@
 #
 
 metadata:
-  name: quay.io/tedlross/block/nearestprime/ingress
+  name: nearestprime/ingress
 type: connector
 spec:
   configSchema:

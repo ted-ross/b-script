@@ -14,11 +14,11 @@
 
 type: connector
 metadata:
-  name: quay.io/tedlross/block/nearestprime/tcp-connector
+  name: nearestprime/tcp-connector
   annotations:
     platform: skupper
 spec:
-  extends: quay.io/bscript/library/std/skupper-connector:latest
+  extends: quay.io/bscript/library/std/tcp-connector:0.1.0
   body:
   - name: api.json
     phase: build

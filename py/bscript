@@ -150,8 +150,14 @@ def check(ctx, blockfiles):
     default="latest",
     help="Tag for the imported block(s)"
 )
+@click.option(
+    "--force",
+    "-f",
+    is_flag=True,
+    help="Force the overwrite of existing blocks"
+)
 @pass_repo
-def import2(repo, blockfiles, tag):
+def import2(repo: Repo, blockfiles, tag, force):
     """Import a block specification
 
     This will validate the block specification, then import it into local storage.
@@ -174,7 +180,7 @@ def import2(repo, blockfiles, tag):
         for text in validatedBlocks:
             desc = BlockDescriptor(text)
             try:
-                repo.store.importValidatedBlock(text, tag)
+                repo.store.importValidatedBlock(text, tag, force)
                 click.echo(f"Imported {desc.name}")
                 count += 1
             except BlockConflict as e:

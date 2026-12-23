@@ -125,7 +125,7 @@ class Store:
     def getBlockByTag(self, nametag: str, returnObject: bool = False) -> tuple[BlockDescriptor, str]:
         elements = nametag.split(':')
         if len(elements) != 2:
-            raise BlockNotFound("Name and tag must be in the form of NAME:TAG")
+            raise BlockNotFound(f"Name and tag must be in the form of NAME:TAG ({nametag})")
         name = elements[0]
         tag  = elements[1]
         dbfile = os.path.join(self.storePath, 'blocks.db')
@@ -149,7 +149,7 @@ class Store:
     def addNewTag(self, blockId: str, nametag: str):
         elements = nametag.split(':')
         if len(elements) != 2:
-            raise Exception(f"New tag must be in the form of NAME:TAG")
+            raise Exception(f"New tag must be in the form of NAME:TAG ({nametag})")
         name = elements[0]
         tag  = elements[1]
         desc, text = self.getFirstBlockById(blockId)
@@ -164,20 +164,22 @@ class Store:
             cursor.execute("INSERT INTO blocks (id, name, tag, type, style) VALUES (?, ?, ?, ?, ?)",
                         (blockId, name, tag, desc.type, desc.style))
 
-    def importValidatedBlock(self, originalText: str, tag: str):
+    def importValidatedBlock(self, originalText: str, tag: str, force: bool):
         dbfile = os.path.join(self.storePath, 'blocks.db')
         desc = BlockDescriptor(originalText)
 
         with sqlite3.connect(dbfile) as conn:
             cursor = conn.cursor()
             self.maybeCreateTable(cursor)
-            cursor.execute("SELECT id, name, tag FROM blocks")
-            rows = cursor.fetchall()
-            for row in rows:
-                if row[0] == desc.id or (row[1] == desc.name and row[2] == tag):
-                    raise BlockConflict(f'{desc.name}:{tag} ({desc.id}) conflicts with existing block {row[1]}:{row[2]}')
+            if not force:
+                cursor.execute("SELECT id, name, tag FROM blocks")
+                rows = cursor.fetchall()
+                for row in rows:
+                    if row[0] == desc.id or (row[1] == desc.name and row[2] == tag):
+                        raise BlockConflict(f'{desc.name}:{tag} ({desc.id}) conflicts with existing block {row[1]}:{row[2]}')
             with open(os.path.join(self.blockPath, "%s.yaml" % desc.id), "w") as outfile:
                 outfile.write(originalText)
+            cursor.execute("DELETE FROM blocks WHERE name = ? AND tag = ?", (desc.name, tag))
             cursor.execute("INSERT INTO blocks (id, name, tag, type, style) VALUES (?,?,?,?,?)",
                         (desc.id, desc.name, tag, desc.type, desc.style))
 

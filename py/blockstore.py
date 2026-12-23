@@ -202,7 +202,7 @@ class Store:
         with open(res[0], 'r') as f:
             text = f.read()
         ValidateBlock(text)
-        self.importValidatedBlock(text, tag)
+        self.importValidatedBlock(text, tag, force=False)
 
 
 def ValidateBlock(block: io.TextIOWrapper | str):

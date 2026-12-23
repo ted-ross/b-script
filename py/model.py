@@ -126,7 +126,7 @@ class Image:
     rootBlockName: str
     libraryBlocks: dict[str, Block] = field(default_factory=dict)
     rootBlock: Block | None = None
-    imageBlocks: list[ImageBlock] = field(default_factory=list)
+    imageBlocks: dict[str, ImageBlock] = field(default_factory=dict)
     config: dict = field(default_factory=dict)
 
     def loadLibraries(self) -> None:
@@ -165,7 +165,11 @@ class Image:
             self.log(f"Created image block: {blockPath} ({subBlock.block})")
             image.initialize()
             image.configure(subBlock.config, subBlock.interfaceConfig)
+            self.imageBlocks[blockPath] = image
             self.instantiateSubBlocks(subLibrary, blockPath + '/')
+
+    def bindInterfaces(self) -> None:
+        pass
 
 @dataclass
 class ImageBlock:
@@ -369,6 +373,11 @@ def BuildImage(store: Store, rootBlockName: str) -> Image:
         image.loadLibraries()
         if isinstance(image.rootBlock, Block):
             image.instantiateSubBlocks(image.rootBlock)
+
+        ##
+        ## Bind all of the interfaces
+        ##
+        image.bindInterfaces()
 
     except Exception as e:
         pass
